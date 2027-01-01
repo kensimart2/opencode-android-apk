@@ -74,4 +74,10 @@
     <string name="attached_files_intro">Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:</string>
     <string name="download_saved">Tersimpan di %1$s</string>
     <string name="download_failed">Unduhan gagal</string>
+    <string name="update_available_title">Pembaruan tersedia</string>
+    <string name="update_available_msg">Versi %1$s tersedia. Unduh APK baru sekarang?</string>
+    <string name="update_download">Unduh</string>
+    <string name="update_later">Nanti</string>
+    <string name="renderer_crashed_restarting">WebView crash — memulai ulang…</string>
+    <string name="renderer_crashed_give_up">WebView terus crash. Silakan buka kembali OpenCode.</string>
 </resources>

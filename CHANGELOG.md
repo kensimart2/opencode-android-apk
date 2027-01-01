@@ -2,6 +2,21 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.2.0] - 2027-01-01
+
+### Added
+- **In-App Update Checker** (`UpdateChecker.java`): at most once per 24 h (SharedPreferences-gated, single-flight thread) the app fetches `repos/kensimart2/opencode-android-apk/releases/latest`, compares `tag_name` against `BuildConfig.VERSION_NAME`, and when newer shows a dialog offering the download — the GoFile mirror parsed from the release body when present, else the GitHub release page. "Later" snoozes that exact version for 7 days. All failures (offline, rate-limited, malformed payload) are silent. Version comparison, GoFile-link extraction, and the minimal JSON field extractor are pure helpers covered by JVM unit tests.
+- **WebView Renderer Crash Recovery**: `WebViewClient.onRenderProcessGone` (API 26+; harmless no-op below) destroys the dead view, detaches it, nulls the reference, and restarts the activity so a fresh WebView loads the last session. A persisted crash counter caps this at 3 restarts per 2-minute window (then a toast asks the user to reopen manually), preventing crash loops.
+
+### Changed
+- **Composer-Docked Voice/Attach Pill**: `mobile-enhancer.js` now positions the 📎+mic pill relative to the composer textbox's rect (just below its right corner, clamped to the viewport) instead of a fixed `right:14px;bottom:72px` guess, driven by the existing mutation/rAF checks plus `resize`/`visualViewport` listeners so it follows the soft keyboard and viewport changes. Positions are written only when they move by more than 2 px. The pill also detects Rune's theme via the composer's effective background luminance and switches to a light variant (`oc-light`), and the buttons grew from 34 px to 42 px inside 3 px padding for a 48dp touch target.
+
+### Testing
+- **CI test coverage**: new JVM unit tests (`UpdateCheckerTest`: version ordering, `v`-prefix handling, GoFile link/JSON extraction) run via `:app:testReleaseUnitTest`, and new jsdom tests (`tests/mobile-enhancer.test.js`: pill docking math, theme flips, keyboard-move repositioning, plus v5.1.x regressions for upload prompt, Send-button visibility, and provider-tip auto-dismiss) run with jsdom installed outside the repo tree. Both run on every PR with `::error::` annotations on failure.
+
+### Changed (version)
+- Version bump `5.1.1` (`227`) → `5.2.0` (`228`) including JUnit 4 test dependency and matching release-workflow artifact/tag names. Bundled engine/toolchain assets unchanged.
+
 ## [5.1.1] - 2027-01-01
 
 ### Changed

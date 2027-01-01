@@ -74,4 +74,10 @@
     <string name="attached_files_intro">I attached the following file(s). Please read their contents and help me based on them:</string>
     <string name="download_saved">Saved to %1$s</string>
     <string name="download_failed">Download failed</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_msg">Version %1$s is available. Download the new APK now?</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="renderer_crashed_restarting">The web view crashed — restarting…</string>
+    <string name="renderer_crashed_give_up">The web view keeps crashing. Please reopen OpenCode.</string>
 </resources>

@@ -74,4 +74,10 @@
     <string name="attached_files_intro">Adjunté el/los siguiente(s) archivo(s). Lee su contenido y ayúdame en función de ellos:</string>
     <string name="download_saved">Guardado en %1$s</string>
     <string name="download_failed">Error de descarga</string>
+    <string name="update_available_title">Actualización disponible</string>
+    <string name="update_available_msg">La versión %1$s está disponible. ¿Descargar el APK nuevo ahora?</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="renderer_crashed_restarting">La vista web se cerró inesperadamente — reiniciando…</string>
+    <string name="renderer_crashed_give_up">La vista web sigue cerrándose. Vuelve a abrir OpenCode.</string>
 </resources>
