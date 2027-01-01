@@ -29,7 +29,9 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.CookieManager;
 import android.webkit.HttpAuthHandler;
+import android.webkit.MimeTypeMap;
 import android.webkit.JavascriptInterface;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
@@ -62,11 +64,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -78,6 +83,7 @@ public class MainActivity extends Activity {
     static final String SERVER_URL = "http://127.0.0.1:4097/";
     private static final int REQ_FILE = 1001;
     private static final int REQ_VOICE = 1002;
+    private static final int REQ_PICK_FILES = 1003;
     private static final String PREF_TTS_REPLIES = "pref_tts_replies";
     private static final String PREF_LAST_SESSION_ID = "last_session_id";
 
@@ -97,6 +103,9 @@ public class MainActivity extends Activity {
     private volatile String cachedWorkspacePath = null;
     private volatile String pendingSharedPrompt = null;
     private volatile String pendingShortcutAction = null;
+    private volatile String pendingFilesJson = null;
+    private volatile String pendingFilesFallbackPrompt = null;
+    private volatile boolean deliveringFiles = false;
 
     private static String stripQuery(String url) {
         if (url == null) return "";
@@ -265,6 +274,40 @@ public class MainActivity extends Activity {
             runOnUiThread(MainActivity.this::launchVoiceInput);
         }
 
+        /** Native paperclip button (mobile-enhancer.js): pick files so the AI can read them from disk. */
+        @JavascriptInterface
+        public void pickFiles() {
+            runOnUiThread(MainActivity.this::launchNativeFilePicker);
+        }
+
+        /** Blob downloads from the Rune client: hand the bytes to native storage (bounded, off UI thread). */
+        @JavascriptInterface
+        public void saveDownloadedBlob(final String name, final String base64) {
+            if (base64 == null || base64.isEmpty()) return;
+            new Thread(() -> {
+                try {
+                    byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                    if (data.length > FileImporter.MAX_FILE_BYTES) {
+                        runOnUiThread(() -> notifyFilesError(
+                            getString(R.string.file_too_large, FileImporter.sanitizeFileName(name))));
+                        return;
+                    }
+                    File dir = new File(workspaceDir(), ".downloads");
+                    if (!dir.exists()) dir.mkdirs();
+                    File dest = FileImporter.uniqueFile(dir,
+                        name != null && !name.trim().isEmpty() ? name : "download.bin");
+                    try (FileOutputStream fos = new FileOutputStream(dest)) {
+                        fos.write(data);
+                    }
+                    final String savedPath = dest.getAbsolutePath();
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        getString(R.string.download_saved, savedPath), Toast.LENGTH_LONG).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> notifyFilesError(getString(R.string.download_failed)));
+                }
+            }, "OpenCode-BlobSave").start();
+        }
+
         @JavascriptInterface
         public void suppressKeyboard(final int ms) {
             suppressImeUntilMs = SystemClock.uptimeMillis() + Math.max(0, ms);
@@ -408,6 +451,33 @@ public class MainActivity extends Activity {
                     + JSONObject.quote(shared) + ", false)); })()",
                 res -> {
                     if ("true".equals(res)) pendingSharedPrompt = null;
+                });
+        }
+        if (pendingFilesJson != null && !deliveringFiles) {
+            deliveringFiles = true;
+            final String filesJson = pendingFilesJson;
+            final String fallback = pendingFilesFallbackPrompt;
+            web.evaluateJavascript(
+                "(function(){ try { return !!(window._ocOnFilesImported && window._ocOnFilesImported("
+                    + JSONObject.quote(filesJson) + ")); } catch (e) { return false; } })()",
+                res -> {
+                    deliveringFiles = false;
+                    if ("true".equals(res)) {
+                        pendingFilesJson = null;
+                        pendingFilesFallbackPrompt = null;
+                        return;
+                    }
+                    if (fallback != null && !fallback.isEmpty() && web != null) {
+                        web.evaluateJavascript(
+                            "(function(){ return !!(window._ocInsertPrompt && window._ocInsertPrompt("
+                                + JSONObject.quote(fallback) + ", false)); })()",
+                            r2 -> {
+                                if ("true".equals(r2)) {
+                                    pendingFilesJson = null;
+                                    pendingFilesFallbackPrompt = null;
+                                }
+                            });
+                    }
                 });
         }
         final String act = pendingShortcutAction;
@@ -589,19 +659,87 @@ public class MainActivity extends Activity {
         deliverPendingPromptOrAction();
     }
 
+    @SuppressWarnings("deprecation")
+    private static Uri getStreamUriExtra(Intent intent) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                return intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+            }
+            return intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static ArrayList<Uri> getStreamUriListExtra(Intent intent) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                return intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class);
+            }
+            return intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void extractIntentExtras(Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();
-        if (Intent.ACTION_SEND.equals(action) && "text/plain".equals(intent.getType())) {
+        if (Intent.ACTION_SEND.equals(action)) {
             String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (txt != null && !txt.trim().isEmpty()) {
                 pendingSharedPrompt = txt.trim();
+            }
+            Uri stream = getStreamUriExtra(intent);
+            if (stream != null) {
+                List<Uri> uris = new ArrayList<>();
+                uris.add(stream);
+                importUrisInBackground(uris, true);
+            }
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (txt != null && !txt.trim().isEmpty()) {
+                pendingSharedPrompt = txt.trim();
+            }
+            ArrayList<Uri> streams = getStreamUriListExtra(intent);
+            if (streams != null && !streams.isEmpty()) {
+                importUrisInBackground(new ArrayList<Uri>(streams), true);
             }
         }
         String sc = intent.getStringExtra("opencode_action");
         if (sc != null && !sc.isEmpty()) {
             pendingShortcutAction = sc;
         }
+    }
+
+    /** WebView chooser intent honoring the page's accept types / multiple mode (extensions ignored). */
+    private Intent buildFileChooserIntent(WebChromeClient.FileChooserParams params) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        String type = "*/*";
+        boolean multiple = true;
+        try {
+            if (params != null) {
+                multiple = params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+                String[] accepts = params.getAcceptTypes();
+                if (accepts != null) {
+                    for (String a : accepts) {
+                        if (a == null) continue;
+                        String t = a.trim();
+                        // Only real MIME types (contains '/') are valid for Intent.setType.
+                        if (!t.isEmpty() && t.indexOf('/') >= 0 && !"*/*".equals(t)) {
+                            type = t;
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        i.setType(type);
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        return i;
     }
 
     private void launchVoiceInput() {
@@ -618,6 +756,245 @@ public class MainActivity extends Activity {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Paperclip picker: any file type, multi-select. Falls back to GET_CONTENT on odd OEM pickers. */
+    private void launchNativeFilePicker() {
+        if (isFinishing() || isDestroyed()) return;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(
+                Intent.createChooser(i, getString(R.string.file_picker_title)), REQ_PICK_FILES);
+        } catch (ActivityNotFoundException e) {
+            try {
+                Intent g = new Intent(Intent.ACTION_GET_CONTENT);
+                g.addCategory(Intent.CATEGORY_OPENABLE);
+                g.setType("*/*");
+                g.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                g.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(
+                    Intent.createChooser(g, getString(R.string.file_picker_title)), REQ_PICK_FILES);
+            } catch (Exception e2) {
+                Toast.makeText(this, R.string.file_no_picker, Toast.LENGTH_SHORT).show();
+                notifyFilesError(getString(R.string.file_no_picker));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.file_no_picker, Toast.LENGTH_SHORT).show();
+            notifyFilesError(getString(R.string.file_no_picker));
+        }
+    }
+
+    private void notifyFilesError(final String msg) {
+        runOnUiThread(() -> {
+            if (web != null && !isFinishing() && !isDestroyed()) {
+                web.evaluateJavascript(
+                    "(function(){ try { window._ocOnFilesError && window._ocOnFilesError("
+                        + JSONObject.quote(msg != null ? msg : "") + "); } catch (e) {} })()", null);
+            }
+        });
+    }
+
+    private static List<Uri> extractResultUris(Intent data) {
+        List<Uri> out = new ArrayList<>();
+        if (data == null) return out;
+        try {
+            if (data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                for (int i = 0; i < n; i++) {
+                    Uri u = data.getClipData().getItemAt(i).getUri();
+                    if (u != null) out.add(u);
+                }
+            } else if (data.getData() != null) {
+                out.add(data.getData());
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void takePersistableQuietly(Uri uri) {
+        if (uri == null) return;
+        try {
+            getContentResolver().takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Copies picked/shared URIs into {@code <OpenCode>/.uploads/<timestamp>/} on a
+     * background thread, then (when {@code insertPrompt}) queues a composer draft
+     * listing the absolute paths (+ inline preview for small text files) so the AI
+     * can read them. From the WebView chooser the URIs already went to Rune, so we
+     * only keep the on-disk copy + toast (no duplicate prompt).
+     */
+    private void importUrisInBackground(List<Uri> uris, final boolean insertPrompt) {
+        if (uris == null || uris.isEmpty()) return;
+        List<Uri> deduped = new ArrayList<>(new LinkedHashSet<Uri>(uris));
+        if (deduped.size() > FileImporter.MAX_FILES) {
+            deduped = new ArrayList<>(deduped.subList(0, FileImporter.MAX_FILES));
+        }
+        final List<Uri> toImport = deduped;
+        new Thread(() -> {
+            File dir = FileImporter.newUploadsDir(workspaceDir());
+            JSONArray arr = new JSONArray();
+            StringBuilder fallback = new StringBuilder();
+            fallback.append(getString(R.string.attached_files_intro)).append("\n");
+            long remaining = FileImporter.MAX_TOTAL_BYTES;
+            int previewCharsLeft = FileImporter.TOTAL_PREVIEW_CHARS;
+            int okCount = 0;
+            String firstError = null;
+            for (Uri uri : toImport) {
+                FileImporter.CopyOutcome o = FileImporter.copy(MainActivity.this, uri, dir, remaining);
+                if (!o.ok()) {
+                    if (firstError == null) {
+                        firstError = "TOO_LARGE".equals(o.error)
+                            ? getString(R.string.file_too_large, o.name)
+                            : (o.name + ": " + o.error);
+                    }
+                    continue;
+                }
+                remaining = Math.max(0L, remaining - o.size);
+                okCount++;
+                try {
+                    JSONObject item = new JSONObject();
+                    item.put("name", o.name);
+                    item.put("path", o.file.getAbsolutePath());
+                    item.put("size", o.size);
+                    item.put("mime", o.mime != null ? o.mime : "application/octet-stream");
+                    boolean textLike = FileImporter.isTextLike(o.mime, o.name);
+                    item.put("textLike", textLike);
+                    if (textLike && previewCharsLeft > 0) {
+                        String preview = FileImporter.readTextPreview(o.file);
+                        if (preview != null && !preview.isEmpty()) {
+                            boolean truncated = o.size > FileImporter.TEXT_PREVIEW_BYTES
+                                || preview.length() > previewCharsLeft;
+                            if (preview.length() > previewCharsLeft) {
+                                preview = preview.substring(0, previewCharsLeft);
+                            }
+                            item.put("textPreview", preview);
+                            item.put("truncated", truncated);
+                            previewCharsLeft -= preview.length();
+                        }
+                    }
+                    arr.put(item);
+                } catch (Exception ignored) {}
+                fallback.append("- ").append(o.file.getAbsolutePath()).append("\n");
+            }
+            final int ok = okCount;
+            final String err = firstError;
+            final String json = arr.toString();
+            final String fallbackPrompt = fallback.toString().trim();
+            if (isFinishing() || isDestroyed()) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || web == null) return;
+                if (ok == 0) {
+                    String msg = err != null
+                        ? err + " — " + getString(R.string.file_import_failed_generic)
+                        : getString(R.string.file_import_failed_generic);
+                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+                    if (insertPrompt) notifyFilesError(msg);
+                    return;
+                }
+                Toast.makeText(MainActivity.this,
+                    getString(R.string.files_attached_toast, ok), Toast.LENGTH_SHORT).show();
+                if (insertPrompt) {
+                    pendingFilesJson = json;
+                    pendingFilesFallbackPrompt = fallbackPrompt;
+                    deliverPendingPromptOrAction();
+                } else {
+                    web.evaluateJavascript(
+                        "(function(){ try { window._ocOnWebViewFilesSaved && window._ocOnWebViewFilesSaved("
+                            + JSONObject.quote(json) + "); } catch (e) {} })()", null);
+                }
+                if (err != null) {
+                    Toast.makeText(MainActivity.this,
+                        getString(R.string.file_import_failed_generic) + ": " + err,
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "OpenCode-FileImport").start();
+    }
+
+    /** Downloads a loopback engine file with Basic auth (external ACTION_VIEW would 401). */
+    private void downloadLocalFileInBackground(final String url) {
+        new Thread(() -> {
+            String savedPath = null;
+            String error = null;
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(60000);
+                c.setRequestProperty("Authorization", OpenCodeService.getBasicAuthHeader());
+                try {
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (cookie != null && !cookie.isEmpty()) {
+                        c.setRequestProperty("Cookie", cookie);
+                    }
+                } catch (Exception ignored) {}
+                int code = c.getResponseCode();
+                if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+
+                String name = "download";
+                String disp = c.getHeaderField("Content-Disposition");
+                if (disp != null) {
+                    int idx = disp.indexOf("filename=");
+                    if (idx >= 0) {
+                        String fn = disp.substring(idx + "filename=".length()).trim();
+                        if (fn.startsWith("\"") && fn.endsWith("\"") && fn.length() > 2) {
+                            fn = fn.substring(1, fn.length() - 1);
+                        }
+                        if (!fn.isEmpty()) name = fn;
+                    }
+                } else {
+                    try {
+                        String seg = Uri.parse(url).getLastPathSegment();
+                        if (seg != null && !seg.isEmpty()) name = URLDecoder.decode(seg, "UTF-8");
+                    } catch (Exception ignored) {}
+                }
+                File dir = new File(workspaceDir(), ".downloads");
+                if (!dir.exists()) dir.mkdirs();
+                File dest = FileImporter.uniqueFile(dir, name);
+                long total = 0;
+                try (InputStream in = c.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(dest)) {
+                    byte[] buf = new byte[262144];
+                    int r;
+                    while ((r = in.read(buf)) != -1) {
+                        total += r;
+                        if (total > FileImporter.MAX_FILE_BYTES) {
+                            fos.flush();
+                            dest.delete();
+                            throw new IOException("TOO_LARGE");
+                        }
+                        fos.write(buf, 0, r);
+                    }
+                }
+                savedPath = dest.getAbsolutePath();
+            } catch (Exception e) {
+                error = "TOO_LARGE".equals(e.getMessage())
+                    ? getString(R.string.file_too_large, "file")
+                    : getString(R.string.download_failed) + ": " + e.getMessage();
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            final String pathMsg = savedPath;
+            final String errMsg = error;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (pathMsg != null) {
+                    Toast.makeText(MainActivity.this,
+                        getString(R.string.download_saved, pathMsg), Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this,
+                        errMsg != null ? errMsg : getString(R.string.download_failed),
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "OpenCode-Download").start();
     }
 
     @Override
@@ -759,8 +1136,37 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         web.setDownloadListener((url, ua, cd, mime, len) -> {
+            if (url == null || url.isEmpty()) return;
+            Uri parsed = Uri.parse(url);
+            String scheme = parsed.getScheme();
+            if ("blob".equalsIgnoreCase(scheme)) {
+                // External VIEW cannot open blob: URLs — bounce the bytes back via the bridge (bounded 25 MB).
+                String ext = null;
+                try {
+                    ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+                } catch (Exception ignored) {}
+                String blobName = "download" + (ext != null && !ext.isEmpty() ? "." + ext : ".bin");
+                String tooLargeMsg = getString(R.string.file_too_large, blobName);
+                if (web != null) {
+                    web.evaluateJavascript(
+                        "(function(){try{fetch(" + JSONObject.quote(url)
+                            + ").then(function(r){return r.blob();}).then(function(b){"
+                            + "if(b.size>" + (25 * 1024 * 1024) + "){window._ocOnFilesError&&window._ocOnFilesError("
+                            + JSONObject.quote(tooLargeMsg) + ");return;}"
+                            + "var rd=new FileReader();rd.onload=function(){var s=String(rd.result||'');"
+                            + "var i=s.indexOf(',');"
+                            + "window.AndroidBridge&&window.AndroidBridge.saveDownloadedBlob("
+                            + JSONObject.quote(blobName) + ",i>=0?s.substring(i+1):s);};"
+                            + "rd.readAsDataURL(b);}).catch(function(){});}catch(e){}})()", null);
+                }
+                return;
+            }
+            if (isLocalOpenCodeUri(parsed)) {
+                downloadLocalFileInBackground(url);
+                return;
+            }
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                startActivity(new Intent(Intent.ACTION_VIEW, parsed));
             } catch (Exception ignored) {}
         });
 
@@ -881,11 +1287,7 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                Intent i = buildFileChooserIntent(params);
                 try {
                     startActivityForResult(Intent.createChooser(i, null), REQ_FILE);
                 } catch (Exception e) {
@@ -1036,7 +1438,7 @@ public class MainActivity extends Activity {
             startOpenCodeService();
         }
         if (!loaded) waitForServer();
-        else if (web != null && pendingSharedPrompt != null) {
+        else if (web != null && (pendingSharedPrompt != null || pendingFilesJson != null)) {
             web.postDelayed(this::deliverPendingPromptOrAction, 120);
         }
     }
@@ -1273,19 +1675,28 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_FILE && fileCallback != null) {
-            Uri[] uris = null;
-            if (resultCode == RESULT_OK && data != null) {
-                if (data.getClipData() != null) {
-                    int n = data.getClipData().getItemCount();
-                    uris = new Uri[n];
-                    for (int i = 0; i < n; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
-                } else if (data.getData() != null) {
-                    uris = new Uri[]{data.getData()};
+        if (requestCode == REQ_FILE) {
+            ValueCallback<Uri[]> cb = fileCallback;
+            fileCallback = null;
+            List<Uri> picked = resultCode == RESULT_OK ? extractResultUris(data) : null;
+            if (cb != null) {
+                if (picked != null && !picked.isEmpty()) {
+                    for (Uri u : picked) takePersistableQuietly(u);
+                    cb.onReceiveValue(picked.toArray(new Uri[0]));
+                    // Keep an on-disk copy in the workspace so the AI can also read by path.
+                    importUrisInBackground(picked, false);
+                } else {
+                    cb.onReceiveValue(null);
                 }
             }
-            fileCallback.onReceiveValue(uris);
-            fileCallback = null;
+        } else if (requestCode == REQ_PICK_FILES) {
+            if (resultCode == RESULT_OK && data != null) {
+                List<Uri> picked = extractResultUris(data);
+                if (picked != null && !picked.isEmpty()) {
+                    for (Uri u : picked) takePersistableQuietly(u);
+                    importUrisInBackground(picked, true);
+                }
+            }
         } else if (requestCode == REQ_VOICE && resultCode == RESULT_OK && data != null) {
             ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (matches != null && !matches.isEmpty()) {
@@ -1325,6 +1736,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (fileCallback != null) {
+            try { fileCallback.onReceiveValue(null); } catch (Exception ignored) {}
+            fileCallback = null;
+        }
         if (web != null) {
             web.destroy();
             web = null;

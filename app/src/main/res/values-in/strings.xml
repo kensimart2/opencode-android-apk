@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Upload file / lampiran (v5.1.0) — kunci lain jatuh ke values/ default (EN) -->
+    <string name="file_picker_title">Tambah file agar AI bisa membaca</string>
+    <string name="file_no_picker">Pemilih file tidak tersedia di perangkat ini</string>
+    <string name="files_attached_toast">%1$d file siap untuk AI — ketuk Kirim bila sudah siap</string>
+    <string name="file_import_failed_generic">Sebuah file gagal diimpor</string>
+    <string name="file_too_large">%1$s terlalu besar (maksimal 100 MB per file)</string>
+    <string name="attached_files_intro">Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:</string>
+    <string name="download_saved">Tersimpan di %1$s</string>
+    <string name="download_failed">Unduhan gagal</string>
+</resources>
