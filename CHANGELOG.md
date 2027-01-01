@@ -2,6 +2,18 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.6.0] - 2027-01-01
+
+### Changed (full revamp of the empty-chat home overlay, from the user's v5.5.1 screenshot)
+- **Two-zone home panel instead of a floating stack**: `#oc-cpnk-home` is now a full-height flex panel starting below Rune's header (`top: 72px; bottom: 0`) with `padding-bottom` set from the composer position. The greeting zone (amber gradient CPNK logo mark + greeting + sub-copy) is pinned at the top; the chip stack is anchored just above the composer via `margin-top: auto`. The v5.5.1 layout stacked everything directly above Rune's mid-screen empty-state composer, leaving the lower half of the screen a void.
+- **Gradient backdrop masks the Rune wordmark**: the panel paints a navy→transparent gradient (CPNK bg-deep at .94→.90→.5→0; white equivalent in light theme) behind the greeting/chips. Root cause of the ghosting in the screenshot: the v5.5.1 chips were translucent (`rgba(21,24,41,.88)`) and the wordmark-hide only targeted the first matching element — split-letter spans, svg text, or a mirror copy meant the visible letters stayed. Chips are now fully opaque, and the backdrop guarantees masking even if the wordmark is painted underneath.
+- **Watermark detection collects all candidates**: `findRuneWatermarks()` returns every plausible "opencode" wordmark element (single text node, split-letter containers via flattened text + largish font or small subtree, svg `text` elements) with a minimum on-screen size; all are hidden while the greeting is up and restored afterwards (tracked as a list, cleaned up when replaced).
+- **Chips are full-width suggestion rows**: icon in an amber-tinted rounded tile + label + trailing arrow, 44px rows, solid `#171B2E` cards (white in light theme), replacing the hanging pills.
+- **Responsive sizing**: the chip stack's `max-height` is computed each scan from the actual space between the greeting block and the composer; below 260px the panel switches to a compact mode (smaller greeting/logo, tighter rows, sub-copy hidden) so chips are clipped gracefully instead of overlapping the composer.
+
+### Changed (version)
+- Version bump `5.5.1` (`233`) → `5.6.0` (`234`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes; the Rune WASM build is unchanged (cache-warm). Empty-chat detection from v5.5.1 (placeholder-aware composer check, settle window, cap 2400) is unchanged.
+
 ## [5.5.1] - 2027-01-01
 
 ### Fixed
