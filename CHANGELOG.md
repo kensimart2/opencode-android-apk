@@ -2,6 +2,15 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.5.1] - 2027-01-01
+
+### Fixed
+- **Empty-chat greeting/chips now appear on device (v5.5.0 regression, from the user's screenshot)**: on a real phone the v5.5.0 overlay never showed on fresh chats. Root causes in `mobile-enhancer.js`: (1) the composer-empty check read a textbox composer's placeholder text ("Ask anything, / for commands, @ for context...") as typed text, permanently hiding the overlay; (2) the absolute mirror-text cap (460 chars) sat below a real Rune session's chrome text; (3) the per-session baseline could be captured before Rune finished mounting, so normal UI growth looked like conversation content. Fixes: placeholder-aware composer-text detection (`promptHasText`: placeholder attributes + Rune's known placeholder), composer subtree/overlap exclusion in the long-text scan, a 2.5 s baseline settle window absorbing mount-time growth, cap raised to 2400, and Rune's empty-state "opencode" wordmark treated as a positive empty-chat signal — also hidden (`.oc-rune-watermark-hide`) while the greeting is shown so they don't collide. jsdom regression tests cover the placeholder-textbox and wordmark cases from the screenshot.
+- **Attach/mic pill no longer covers the composer's model row on empty chats**: Rune centers the composer mid-screen when empty, but the pill's 0.5×viewport-height bottom clamp forced it down onto the model/"Default" selectors (visible in the screenshot). The clamp now only keeps the 48px pill itself on-screen; the home overlay's bottom clamp was similarly relaxed (`vh - 70`) so it follows the composer when the keyboard raises it.
+
+### Changed (version)
+- Version bump `5.5.0` (`232`) → `5.5.1` (`233`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes; the Rune WASM build is unchanged from v5.5.0 (cache-warm).
+
 ## [5.5.0] - 2027-01-01
 
 ### Added

@@ -17,7 +17,7 @@ on:
       release_tag:
         description: "Release tag to create/update"
         type: string
-        default: "v5.5.0"
+        default: "v5.5.1"
 
 permissions:
   contents: write
@@ -123,12 +123,12 @@ jobs:
         run: |
           set -euo pipefail
           SRC=$(ls app/build/outputs/apk/release/*-release-arm64-v8a.apk | head -n 1)
-          DEST="cpnk-android-v5.5.0-arm64-v8a.apk"
+          DEST="cpnk-android-v5.5.1-arm64-v8a.apk"
           cp "$SRC" "$DEST"
           ls -lh "$DEST"
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEST" | head -n 5)
           echo "$BADGING"
-          echo "$BADGING" | grep -q "versionName='5.5.0'"
+          echo "$BADGING" | grep -q "versionName='5.5.1'"
           echo "$BADGING" | grep -q "package: name='com.zarmanah.opencode'"
           sha256sum "$DEST" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -137,7 +137,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cpnk-android-v5.5.0
+          name: cpnk-android-v5.5.1
           path: |
             ${{ steps.apk.outputs.path }}
             SHA256SUMS.txt
@@ -161,24 +161,24 @@ jobs:
       - name: Write release notes
         run: |
           cat > release-notes.md <<'EOF'
-          ## CPNK APK for Android v5.5.0 (Unofficial)
+          ## CPNK APK for Android v5.5.1 (Unofficial)
 
           Standalone APK (`arm64-v8a`, Android 7.0+ / API 24+, **no root required**): OpenCode (Rune) client + local `v2.5.1` engine, JDK 21 + Android SDK 35 + Gradle on-device.
 
-          ### What's new in v5.5.0
+          ### What's new in v5.5.1
 
-          - **A proper start screen for new chats:** open a fresh chat and you'll now see a big greeting — *"Hey there, Talk to CPNK, ship your code"* — with five suggestion chips under it (**Build me an app**, **Understand this project**, **Fix a bug**, **Write some code**, **Brainstorm ideas**), in the style of modern chat apps. Tap a chip and its starter prompt drops into the composer, ready for you to tweak and send. The greeting and chips disappear the moment the conversation has messages (or you've typed something) and return for your next fresh chat. Theme-aware: navy glass on our dark theme, clean white cards on a light one.
-          - Carried over from v5.4.0: the navy + amber CPNK theme compiled into Rune from source, uploads attaching as real files, the update dialog's **Join our Discord** button, WebView crash recovery, and the anti-lag enhancer.
+          - **Fix: the new-chat greeting now shows up on your phone.** In v5.5.0 the big greeting (*Hey there, Talk to CPNK…*) and its five suggestion chips never appeared on a fresh chat — the app mistook the composer's placeholder text (*Ask anything, / for commands…*) for typed text and kept the greeting hidden. Fixed. The attach/mic pill also no longer covers the model selector on empty chats (Rune centers the composer mid-screen there, and the pill was being forced down onto it), and Rune's faint *opencode* watermark on empty chats is now hidden while the CPNK greeting is on screen so the two don't overlap.
+          - Carried over from v5.5.0/v5.4.0: the greeting + suggestion chips for empty chats, the navy + amber CPNK theme compiled into Rune from source, uploads attaching as real files, the update dialog's **Join our Discord** button, WebView crash recovery, and the anti-lag enhancer.
 
           🇮🇩 *Cara pakai upload:* ketuk ikon 📎 di samping mikrofon → pilih file → ketuk **Kirim**. AI akan membaca file tersebut.
 
           ### Install
 
-          1. Download `cpnk-android-v5.5.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
+          1. Download `cpnk-android-v5.5.1-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
           2. Allow installation from your browser/files app, then tap the APK to install.
           3. Open CPNK and grant **Storage access** on the setup screen (tap **Skip** for the optional steps). Done — the local engine starts automatically.
 
-          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.5.0-arm64-v8a.apk`).
+          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.5.1-arm64-v8a.apk`).
 
           > **Signing note:** this CI build uses the standard Android debug-key fallback (no release keystore is configured in this repository). If you previously installed a differently-signed build, uninstall it first. See `SECURITY.md`.
           EOF
@@ -195,7 +195,7 @@ jobs:
           APK: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
-          TITLE="CPNK APK for Android v5.5.0 (Unofficial)"
+          TITLE="CPNK APK for Android v5.5.1 (Unofficial)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
@@ -209,7 +209,7 @@ jobs:
         run: |
           APK_NAME="${{ steps.apk.outputs.path }}"
           {
-            echo "### CPNK Android v5.5.0"
+            echo "### CPNK Android v5.5.1"
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$(cut -d' ' -f1 SHA256SUMS.txt 2>/dev/null || echo '?')\`"
             echo "- GoFile: ${{ steps.gofile.outputs.link }}"
