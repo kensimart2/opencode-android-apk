@@ -21,6 +21,7 @@
   var lastHomeVisible = null;
   var lastHomeBottomPx = -1;
   var lastHomeLight = null;
+  var lastWatermarkEl = null;
   var lastMicTapMs = 0;
   var lastAttachTapMs = 0;
   var fileToastTimer = null;
@@ -189,6 +190,7 @@
       '#oc-cpnk-home.oc-light .oc-chip{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);color:#141414;box-shadow:0 3px 12px rgba(0,0,0,.12);}' +
       '#oc-cpnk-home.oc-light .oc-chip svg{color:#B97A0A;}' +
       '#oc-cpnk-home.oc-light .oc-chip:active{background:rgba(240,240,240,.97);}' +
+      '.oc-rune-watermark-hide{opacity:0 !important;pointer-events:none !important;}' +
       '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:132px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
   }
@@ -337,7 +339,9 @@
     if (right < 10) right = 10;
     if (right > maxRight) right = maxRight;
     var bottom = Math.round(vh - r.top + 10);
-    var maxBottom = Math.max(96, Math.round(vh * 0.5));
+    // Empty-state Rune centers the composer mid-screen; only keep the pill
+    // itself (48px) on-screen rather than clamping onto the model row.
+    var maxBottom = Math.max(96, Math.round(vh - 60));
     if (bottom < 64) bottom = 64;
     if (bottom > maxBottom) bottom = maxBottom;
     if (Math.abs(right - lastBarRightPx) > 2 || Math.abs(bottom - lastBarBottomPx) > 2) {
@@ -361,8 +365,11 @@
   // an empty chat (no messages yet, composer text empty). Chips insert a
   // starter prompt into Rune's composer (never auto-send). Detection is
   // heuristic over the a11y mirror: long own-text elements in the central
-  // band, mirror-text growth vs the per-session baseline, and an absolute
-  // length cap. All scans are cached for 400 ms to stay anti-lag friendly.
+  // band (composer chrome excluded), mirror-text growth vs the per-session
+  // baseline (with a settle window while Rune mounts), a generous absolute
+  // cap, a placeholder-aware composer-text check, and Rune's empty-state
+  // "opencode" wordmark as a positive empty-chat signal. All scans are
+  // cached for 400 ms to stay anti-lag friendly.
   var HOME_CHIPS = [
     { label: 'Build me an app',
       icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
@@ -425,21 +432,87 @@
     } catch (e) { return 0; }
   }
 
-  function hasCentralLongText(anchorTop, vh) {
+  function ownTextOf(el) {
+    var own = '';
+    var nodes = el.childNodes;
+    for (var j = 0; j < nodes.length; j++) {
+      if (nodes[j].nodeType === 3) own += nodes[j].textContent;
+    }
+    return own;
+  }
+
+  function findRuneWatermark() {
+    // Rune's empty-session splash renders a large "opencode" wordmark in the
+    // middle of the chat area; its presence signals an empty chat.
     try {
       var els = document.querySelectorAll('div, span, p');
       for (var i = 0; i < els.length; i++) {
         var el = els[i];
         if (isOwnOverlayEl(el)) continue;
         if (el.closest && el.closest('#oc-cpnk-home')) continue;
-        var own = '';
-        var nodes = el.childNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          if (nodes[j].nodeType === 3) own += nodes[j].textContent;
+        var own = ownTextOf(el).trim();
+        if (own.toLowerCase() !== 'opencode') {
+          if (own.length !== 0) continue;
+          var flat = (el.innerText || '').trim().replace(/\s+/g, '').toLowerCase();
+          if (flat !== 'opencode') continue;
+          if (el.querySelectorAll('div, span, p').length > 12) continue;
         }
-        if (own.trim().length < 40) continue;
         var r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && r.top > vh * 0.12 && r.bottom < anchorTop + 6) return true;
+        if (r.width >= 80 && r.height >= 20) return el;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function promptHasText(anchorEl) {
+    // v5.5.1 fix: a contenteditable/textbox composer's PLACEHOLDER text
+    // ("Ask anything, / for commands, @ for context...") lives inside the
+    // anchor element on device, so naive innerText checks always reported
+    // "user typed something" and the overlay never showed. Treat text that
+    // matches a placeholder attribute (or Rune's known placeholder) as empty.
+    try {
+      var ta = window._ocFindPromptBox ? window._ocFindPromptBox() : null;
+      if (ta && 'value' in ta && (ta.value || '').trim()) return true;
+      var el = anchorEl;
+      if (!el || el.tagName === 'TEXTAREA') return false;
+      var t = (el.innerText != null ? el.innerText : (el.textContent || '')).trim();
+      if (!t) return false;
+      var cand = [
+        el.getAttribute('placeholder'),
+        el.getAttribute('data-placeholder'),
+        ta && ta.getAttribute ? ta.getAttribute('placeholder') : null
+      ];
+      for (var i = 0; i < cand.length; i++) {
+        var ph = cand[i] ? cand[i].trim() : '';
+        if (ph && (t === ph || ph.indexOf(t) === 0 || t.indexOf(ph) === 0)) return false;
+      }
+      if (/^ask anything/i.test(t)) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function hasCentralLongText(anchorEl, anchorRect, vh) {
+    try {
+      var els = document.querySelectorAll('div, span, p');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (isOwnOverlayEl(el)) continue;
+        if (el.closest && el.closest('#oc-cpnk-home')) continue;
+        // Skip the composer subtree/containers: placeholder rows and picker
+        // chrome are not conversation content.
+        if (anchorEl && (el === anchorEl || (anchorEl.contains && anchorEl.contains(el)) ||
+            (el.contains && el.contains(anchorEl)))) continue;
+        var own = ownTextOf(el).trim();
+        if (own.length < 40) continue;
+        if (own.toLowerCase() === 'opencode') continue;
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        if (r.top <= vh * 0.12) continue;
+        if (r.bottom >= anchorRect.top + 6) continue;
+        // Skip anything overlapping the composer box (inflated): chrome.
+        if (r.bottom > anchorRect.top - 24 && r.top < anchorRect.bottom + 24 &&
+            r.right > anchorRect.left - 24 && r.left < anchorRect.right + 24) continue;
+        return true;
       }
     } catch (e) {}
     return false;
@@ -466,19 +539,25 @@
               document.getElementById('oc-rune-voice-bar')
             ]);
             if (homeBaselineLen < 0 && now >= homeBaselineAtMs) homeBaselineLen = total;
-            hasContent = hasCentralLongText(r.top, vh)
-              || (homeBaselineLen >= 0 && total > homeBaselineLen + 160)
-              || total > 460;
+            else if (homeBaselineLen >= 0 && now < homeBaselineAtMs + 2500 && total > homeBaselineLen) {
+              // Settle window: Rune may still be mounting session chrome;
+              // absorbing growth here avoids mistaking it for content.
+              homeBaselineLen = total;
+            }
+            var wm = findRuneWatermark();
+            if (lastWatermarkEl && lastWatermarkEl !== wm && lastWatermarkEl.isConnected &&
+                lastWatermarkEl.classList) {
+              lastWatermarkEl.classList.remove('oc-rune-watermark-hide');
+            }
+            lastWatermarkEl = wm;
+            hasContent = hasCentralLongText(anchorEl, r, vh)
+              || (!wm && ((homeBaselineLen >= 0 && total > homeBaselineLen + 160) || total > 2400));
             homeContentCache = { at: now, has: hasContent };
           }
-          var composerText = '';
-          var ta = window._ocFindPromptBox ? window._ocFindPromptBox() : null;
-          if (ta && 'value' in ta) composerText = ta.value || '';
-          else composerText = anchorEl.innerText || anchorEl.textContent || '';
-          show = !hasContent && !composerText.trim();
+          show = !hasContent && !promptHasText(anchorEl);
           if (show) {
             var bottom = Math.round(vh - r.top + (pillShown ? 70 : 22));
-            var maxBottom = Math.max(140, Math.round(vh * 0.62));
+            var maxBottom = Math.max(140, Math.round(vh - 70));
             if (bottom < 80) bottom = 80;
             if (bottom > maxBottom) bottom = maxBottom;
             if (Math.abs(bottom - lastHomeBottomPx) > 2) {
@@ -500,6 +579,13 @@
     if (show !== lastHomeVisible) {
       lastHomeVisible = show;
       home.style.display = show ? 'block' : 'none';
+    }
+    // Hide Rune's empty-state "opencode" wordmark while the greeting is up
+    // so the two do not collide visually.
+    if (lastWatermarkEl && lastWatermarkEl.isConnected && lastWatermarkEl.classList) {
+      var wmHidden = lastWatermarkEl.classList.contains('oc-rune-watermark-hide');
+      if (show && !wmHidden) lastWatermarkEl.classList.add('oc-rune-watermark-hide');
+      else if (!show && wmHidden) lastWatermarkEl.classList.remove('oc-rune-watermark-hide');
     }
   }
 
