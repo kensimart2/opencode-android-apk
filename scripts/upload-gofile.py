@@ -28,34 +28,48 @@ def _normalize_server(name: str) -> str:
     return server
 
 
-def parse_server(payload) -> str:
-    """Extract an upload server name from a GoFile /servers payload.
+def parse_servers(payload) -> list:
+    """Extract upload server names from a GoFile /servers payload (deduped, order preserved).
 
     Current API shape: {"data": {"servers": [{"name": "store-eu-par-6", "zone": "eu"}, ...]}}
     Legacy shape:      {"data": {"server": "store1"}}
     """
     data = payload.get("data") or {}
+    out = []
+    seen = set()
+
+    def add(raw):
+        if isinstance(raw, dict):
+            name = (raw.get("name") or "").strip()
+        elif isinstance(raw, str):
+            name = raw.strip()
+        else:
+            name = ""
+        if name:
+            normalized = _normalize_server(name)
+            if normalized not in seen:
+                seen.add(normalized)
+                out.append(normalized)
+
     legacy = data.get("server") or ""
     if isinstance(legacy, str) and legacy.strip():
-        return _normalize_server(legacy)
+        add(legacy)
     for key in ("servers", "serversAllZone"):
-        entries = data.get(key) or []
-        for entry in entries:
-            if isinstance(entry, dict):
-                name = (entry.get("name") or "").strip()
-            elif isinstance(entry, str):
-                name = entry.strip()
-            else:
-                name = ""
-            if name:
-                return _normalize_server(name)
-    raise RuntimeError(f"GoFile /servers returned no server: {payload!r}"[:500])
+        for entry in data.get(key) or []:
+            add(entry)
+    if not out:
+        raise RuntimeError(f"GoFile /servers returned no server: {payload!r}"[:500])
+    return out
 
 
-def fetch_server() -> str:
+def parse_server(payload) -> str:
+    return parse_servers(payload)[0]
+
+
+def fetch_servers() -> list:
     with urllib.request.urlopen("https://api.gofile.io/servers", timeout=60) as resp:
         payload = json.load(resp)
-    return parse_server(payload)
+    return parse_servers(payload)
 
 
 def upload(path: str, server: str) -> str:
@@ -67,7 +81,7 @@ def upload(path: str, server: str) -> str:
         cmd[1:1] = ["-H", f"Authorization: Bearer {token}"]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        detail = (proc.stderr.strip() or proc.stdout.strip())[:500]
+        detail = " | ".join(p.strip() for p in (proc.stderr.strip(), proc.stdout.strip()) if p)[:500]
         raise RuntimeError(f"curl upload failed (exit {proc.returncode}): {detail}")
     try:
         payload = json.loads(proc.stdout)
@@ -89,8 +103,20 @@ def main(argv) -> int:
         print(f"error: file not found: {path}", file=sys.stderr)
         return 2
     try:
-        server = fetch_server()
-        link = upload(path, server)
+        # A listed server may reject uploads (e.g. HTTP 404) — try the next
+        # ones in order before giving up. Attempts are fast when rejected
+        # up-front; a successful attempt streams the whole file.
+        servers = fetch_servers()
+        errors = []
+        link = ""
+        for server in servers[:5]:
+            try:
+                link = upload(path, server)
+                break
+            except Exception as exc:
+                errors.append(f"{server}: {exc}")
+        if not link:
+            raise RuntimeError("; ".join(errors)[:900])
     except Exception as exc:  # best-effort mirror: report and exit non-zero
         print(f"error: GoFile upload failed: {exc}", file=sys.stderr)
         if os.environ.get("GITHUB_ACTIONS"):
