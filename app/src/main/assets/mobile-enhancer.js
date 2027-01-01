@@ -8,9 +8,10 @@
   var cachedStopBtn = null;
   var cachedSendBtn = null;
   var visRafPending = false;
+  var forceVisCheck = false;
   var lastVisCheckMs = 0;
   var visObserver = null;
-  var tipDismissAttempted = false;
+  var lastTipAttemptMs = 0;
   var lastBarRightPx = -1;
   var lastBarBottomPx = -1;
   var lastBarLight = null;
@@ -57,6 +58,8 @@
         homeBaselineLen = -1;
         homeBaselineAtMs = Date.now() + 900;
         homeContentCache = { at: 0, has: false };
+        forceVisCheck = true;
+        setTimeout(function () { maybeDismissProviderTip(true); }, 700);
         if (window.AndroidBridge && window.AndroidBridge.saveLastSession) {
           window.AndroidBridge.saveLastSession(sid);
         }
@@ -179,7 +182,7 @@
       '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
-            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;background:linear-gradient(180deg,rgba(7,8,15,.94) 0%,rgba(7,8,15,.90) 38%,rgba(7,8,15,.5) 54%,rgba(7,8,15,0) 72%);}' +
+            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;background:linear-gradient(180deg,rgba(7,8,15,.94) 0%,rgba(7,8,15,.92) 55%,rgba(7,8,15,.55) 78%,rgba(7,8,15,0) 100%);}' +
       '.oc-home-top{flex:0 0 auto;}' +
       '.oc-home-brandrow{display:flex;align-items:center;gap:12px;}' +
       '.oc-home-logo{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB224,#D98E04);box-shadow:0 4px 14px rgba(217,142,4,.35);}' +
@@ -192,7 +195,7 @@
       '.oc-chip .ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.14);color:#FFB224;}' +
       '.oc-chip-label{flex:1 1 auto;}' +
       '.oc-chip-arrow{display:inline-flex;flex:0 0 auto;color:#9AA3C7;}' +
-      '#oc-cpnk-home.oc-light{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.90) 38%,rgba(255,255,255,.5) 54%,rgba(255,255,255,0) 72%);}' +
+      '#oc-cpnk-home.oc-light{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.93) 55%,rgba(255,255,255,.55) 78%,rgba(255,255,255,0) 100%);}' +
       '#oc-cpnk-home.oc-light .oc-home-greet{color:#141414;text-shadow:none;}' +
       '#oc-cpnk-home.oc-light .oc-home-greet .brand{color:#B97A0A;}' +
       '#oc-cpnk-home.oc-light .oc-home-sub{color:#5A5A5A;}' +
@@ -681,6 +684,7 @@
       positionVoiceBar(bar, tbEl || taFocusedEl);
     }
     updateHomeOverlay(tbEl || taFocusedEl, shouldShowBar, modalOpen);
+    maybeDismissProviderTip(false);
   }
 
   // Anti-lag scheduling: checks are driven by DOM mutations (coalesced via
@@ -693,10 +697,11 @@
       visRafPending = false;
       if (document.hidden) return;
       var now = Date.now();
-      if (now - lastVisCheckMs < 150) {
+      if (now - lastVisCheckMs < 150 && !forceVisCheck) {
         setTimeout(scheduleVisibilityCheck, 160);
         return;
       }
+      forceVisCheck = false;
       lastVisCheckMs = now;
       updateVoiceBarVisibility();
     });
@@ -717,12 +722,15 @@
   }
 
   // Home screen tidy: the "Connect to 75+ providers…" tip row is canvas UI
-  // with an accessibility mirror. Tap its dismiss (×) mirror button once
-  // (Rune then hides the tip for 30 days). Heuristic is deliberately strict:
+  // with an accessibility mirror. Tap its dismiss (×) mirror button (Rune
+  // then hides the tip for 30 days); retry throttled until it lands — the
+  // old one-shot attempt gave up if the tip was not mounted yet at boot.
   // a small button on the same row, to the right of the tip row, no modal open.
-  function maybeDismissProviderTip() {
-    if (tipDismissAttempted) return;
-    tipDismissAttempted = true;
+  function maybeDismissProviderTip(force) {
+    if (document.hidden || hasOpenModal()) return;
+    var now = Date.now();
+    if (!force && now - lastTipAttemptMs < 5000) return;
+    lastTipAttemptMs = now;
     try {
       if (document.hidden || hasOpenModal()) return;
       var btns = document.querySelectorAll('button, [role="button"]');
