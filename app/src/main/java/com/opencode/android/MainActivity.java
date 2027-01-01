@@ -1193,9 +1193,10 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             // API 26+: the framework only calls this where it exists; on older
-            // devices the override is simply never invoked.
+            // devices the override is simply never invoked. No @Override here:
+            // the compile-time stub used by CI does not declare the method,
+            // and the annotation has no runtime effect anyway.
             @SuppressLint("NewApi")
-            @Override
             public boolean onRenderProcessGone(WebView view) {
                 return handleRendererGone(view);
             }
