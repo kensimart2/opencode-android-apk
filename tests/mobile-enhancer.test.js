@@ -90,7 +90,7 @@ function expectedPos() {
   let right = Math.round(vw - (box.left + box.width) + 10);
   const maxRight = Math.max(10, Math.round(vw * 0.45));
   right = Math.min(Math.max(right, 10), maxRight);
-  let bottom = Math.round(vh - (box.top + box.height) + 10);
+  let bottom = Math.round(vh - box.top + 10); // v5.3.1: pill sits above the composer
   const maxBottom = Math.max(96, Math.round(vh * 0.5));
   bottom = Math.min(Math.max(bottom, 64), maxBottom);
   return { right: right + 'px', bottom: bottom + 'px' };
@@ -103,7 +103,7 @@ function expectedPos() {
   await sleep(500);
   assert.strictEqual(bar.style.display, 'flex', 'bar visible');
 
-  // v5.2.0: pill docks below the composer's right corner.
+  // v5.3.1: pill docks above the composer's top-right corner, outside the box.
   let exp = expectedPos();
   assert.strictEqual(bar.style.right, exp.right, 'pill right follows composer');
   assert.strictEqual(bar.style.bottom, exp.bottom, 'pill bottom follows composer');
