@@ -1,5 +1,6 @@
 package com.opencode.android;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -14,6 +15,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.RecognizerIntent;
 import android.util.Base64;
@@ -22,6 +25,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -1188,6 +1192,14 @@ public class MainActivity extends Activity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+            // API 26+: the framework only calls this where it exists; on older
+            // devices the override is simply never invoked.
+            @SuppressLint("NewApi")
+            @Override
+            public boolean onRenderProcessGone(WebView view) {
+                return handleRendererGone(view);
+            }
+
             @Override
             public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
                 if (host != null && (host.contains("127.0.0.1") || host.contains("localhost"))) {
@@ -1403,6 +1415,7 @@ public class MainActivity extends Activity {
         }
         startOpenCodeService();
         waitForServer();
+        UpdateChecker.maybeCheck(this);
     }
 
     private void startOpenCodeService() {
@@ -1423,6 +1436,54 @@ public class MainActivity extends Activity {
         splashDismissed = true;
         OpenCodeService.uiFirstPaintReady = true;
         if (splash != null) splash.setVisibility(View.GONE);
+    }
+
+    /**
+     * WebView renderer died (usually OOM on low-RAM devices =&gt; blank screen).
+     * Destroy the dead view and restart the activity so a fresh WebView loads;
+     * give up after 3 crashes inside a 2-minute window to avoid a crash loop.
+     */
+    private boolean handleRendererGone(WebView view) {
+        try {
+            SharedPreferences prefs = getSharedPreferences("opencode_prefs", MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            long windowStart = prefs.getLong("renderer_crash_window_ms", 0L);
+            int count = prefs.getInt("renderer_crash_count", 0);
+            if (windowStart == 0L || now - windowStart > 120000L) {
+                windowStart = now;
+                count = 0;
+            }
+            count++;
+            prefs.edit()
+                    .putLong("renderer_crash_window_ms", windowStart)
+                    .putInt("renderer_crash_count", count)
+                    .apply();
+            Log.e(TAG, "WebView renderer gone (crash #" + count + " in window)");
+
+            if (view != null) {
+                try {
+                    ViewGroup parent = (ViewGroup) view.getParent();
+                    if (parent != null) parent.removeView(view);
+                } catch (Exception ignored) {}
+                try { view.destroy(); } catch (Exception ignored) {}
+                if (web == view) web = null;
+            }
+
+            if (count > 3) {
+                Toast.makeText(this, R.string.renderer_crashed_give_up, Toast.LENGTH_LONG).show();
+                return true;
+            }
+            Toast.makeText(this, R.string.renderer_crashed_restarting, Toast.LENGTH_SHORT).show();
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing() && !isDestroyed()) recreate();
+                }
+            }, 600);
+        } catch (Exception e) {
+            Log.e(TAG, "Renderer recovery failed", e);
+        }
+        return true;
     }
 
     @Override

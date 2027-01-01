@@ -1,0 +1,144 @@
+// jsdom tests for app/src/main/assets/mobile-enhancer.js
+// Run in CI with jsdom installed outside the repo (see ci.yml).
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+const js = fs.readFileSync(
+  path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'mobile-enhancer.js'), 'utf8');
+
+const dom = new JSDOM(
+  '<!DOCTYPE html><html lang="id"><head></head><body><canvas></canvas>' +
+  '<div id="wrap" style="background-color: rgb(245, 245, 245)">' +
+  '<textarea aria-label="Prompt"></textarea></div></body></html>',
+  { url: 'http://127.0.0.1:4097/?session=test', runScripts: 'outside-only', pretendToBeVisual: true }
+);
+const w = dom.window;
+
+let picked = false;
+const taps = [];
+w.AndroidBridge = {
+  pickFiles() { picked = true; },
+  suppressKeyboard() {},
+  saveLastSession() {},
+  tapCanvasCss(x, y) { taps.push([x, y]); },
+};
+
+function mockRect(el, left, top, width, height) {
+  el.getBoundingClientRect = () => ({
+    left, top, width, height,
+    right: left + width, bottom: top + height, x: left, y: top,
+  });
+}
+
+const ta = w.document.querySelector('textarea');
+ta.style.backgroundColor = 'rgba(0, 0, 0, 0)'; // let luminance come from the wrapper div
+let box = { left: 20, top: 500, width: 340, height: 60 };
+ta.getBoundingClientRect = () => ({
+  left: box.left, top: box.top, width: box.width, height: box.height,
+  right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top,
+});
+
+// Provider-tip fixtures must exist before the enhancer's 1500 ms dismiss timer.
+const tip = w.document.createElement('button');
+tip.setAttribute('role', 'button');
+tip.setAttribute('aria-label', 'Connect to 75+ providers to use other models, including Claude, GPT, Gemini, etc');
+mockRect(tip, 10, 600, 220, 24);
+const dismiss = w.document.createElement('button');
+dismiss.setAttribute('role', 'button');
+dismiss.setAttribute('aria-label', 'Dismiss');
+mockRect(dismiss, 320, 600, 24, 24);
+w.document.body.appendChild(tip);
+w.document.body.appendChild(dismiss);
+
+w.eval(js);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function viewport() {
+  const vv = w.visualViewport;
+  return {
+    vw: vv && vv.width ? vv.width : w.innerWidth,
+    vh: vv && vv.height ? vv.height + (vv.offsetTop || 0) : w.innerHeight,
+  };
+}
+function expectedPos() {
+  const { vw, vh } = viewport();
+  let right = Math.round(vw - (box.left + box.width) + 10);
+  const maxRight = Math.max(10, Math.round(vw * 0.45));
+  right = Math.min(Math.max(right, 10), maxRight);
+  let bottom = Math.round(vh - (box.top + box.height) + 10);
+  const maxBottom = Math.max(96, Math.round(vh * 0.5));
+  bottom = Math.min(Math.max(bottom, 64), maxBottom);
+  return { right: right + 'px', bottom: bottom + 'px' };
+}
+
+(async () => {
+  const bar = w.document.getElementById('oc-rune-voice-bar');
+  assert.ok(bar, 'voice bar exists');
+
+  await sleep(500);
+  assert.strictEqual(bar.style.display, 'flex', 'bar visible');
+
+  // v5.2.0: pill docks below the composer's right corner.
+  let exp = expectedPos();
+  assert.strictEqual(bar.style.right, exp.right, 'pill right follows composer');
+  assert.strictEqual(bar.style.bottom, exp.bottom, 'pill bottom follows composer');
+
+  // v5.2.0: light theme detected from ancestor background.
+  assert.ok(bar.classList.contains('oc-light'), 'light theme class applied');
+
+  // Composer moves (keyboard opens) -> resize event repositions the pill.
+  box = { left: 20, top: 300, width: 340, height: 60 };
+  w.dispatchEvent(new w.Event('resize'));
+  await sleep(500);
+  exp = expectedPos();
+  assert.strictEqual(bar.style.bottom, exp.bottom, 'pill bottom follows composer after resize');
+
+  // Theme flips to dark -> light class removed.
+  w.document.getElementById('wrap').style.backgroundColor = 'rgb(20, 20, 20)';
+  w.dispatchEvent(new w.Event('resize'));
+  await sleep(500);
+  assert.ok(!bar.classList.contains('oc-light'), 'dark theme removes light class');
+
+  // Attach button still calls the native picker.
+  const attach = w.document.getElementById('oc-rune-attach');
+  assert.ok(attach, 'attach button exists');
+  attach.click();
+  assert.ok(picked, 'pickFiles called');
+
+  // File import still inserts the AI-readable prompt.
+  const payload = JSON.stringify([
+    { name: 'tugas.txt', path: '/storage/emulated/0/OpenCode/.uploads/20270101-120000/tugas.txt',
+      size: 2048, mime: 'text/plain', textPreview: 'Isi tugas.', truncated: false },
+  ]);
+  assert.strictEqual(w._ocOnFilesImported(payload), true, 'import handled');
+  assert.ok(ta.value.includes('/.uploads/20270101-120000/tugas.txt'), 'prompt has path');
+  assert.ok(ta.value.includes('Isi tugas.'), 'prompt has preview');
+
+  // Native Send button appearance hides our pill via MutationObserver (no polling).
+  const send = w.document.createElement('button');
+  send.setAttribute('role', 'button');
+  send.setAttribute('aria-label', 'Send');
+  send.textContent = 'Send';
+  mockRect(send, 300, 700, 60, 36);
+  w.document.body.appendChild(send);
+  await sleep(700);
+  assert.strictEqual(bar.style.display, 'none', 'bar hidden while Send present');
+
+  send.remove();
+  await sleep(700);
+  assert.strictEqual(bar.style.display, 'flex', 'bar back after Send removed');
+
+  // Provider tip was auto-dismissed by tapping its dismiss mirror button.
+  await sleep(900);
+  assert.ok(taps.some(([x, y]) => x === 332 && y === 612),
+    'provider tip dismiss tapped, got ' + JSON.stringify(taps));
+
+  console.log('mobile-enhancer: all tests passed');
+  process.exit(0);
+})().catch((e) => {
+  console.error('mobile-enhancer: TEST FAILED');
+  console.error(e);
+  process.exit(1);
+});

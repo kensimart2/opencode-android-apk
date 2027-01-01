@@ -62,6 +62,25 @@ jobs:
             exit "$STATUS"
           fi
 
+      - name: Run JVM unit tests
+        run: |
+          set +e
+          ./gradlew :app:testReleaseUnitTest --no-daemon 2>&1 | tee gradle-test.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "--- test failure diagnostics (also emitted as annotations) ---"
+            grep -E "FAILED|error:|AssertionError|What went wrong|Execution failed" gradle-test.log | head -n 40 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$STATUS"
+          fi
+
+      - name: Run mobile-enhancer JS tests
+        run: |
+          mkdir -p /tmp/oc-js-test
+          npm install --prefix /tmp/oc-js-test --no-save --ignore-scripts jsdom@24
+          NODE_PATH=/tmp/oc-js-test/node_modules node tests/mobile-enhancer.test.js
+
       - name: Hygiene check (no secrets, local paths, or non-lib ELFs)
         run: |
           python3 - <<'PY'

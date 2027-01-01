@@ -11,6 +11,9 @@
   var lastVisCheckMs = 0;
   var visObserver = null;
   var tipDismissAttempted = false;
+  var lastBarRightPx = -1;
+  var lastBarBottomPx = -1;
+  var lastBarLight = null;
   var lastMicTapMs = 0;
   var lastAttachTapMs = 0;
   var fileToastTimer = null;
@@ -154,11 +157,14 @@
     var st = document.createElement('style');
     st.id = 'oc-rune-voice-css';
     st.textContent =
-      '#oc-rune-voice-bar{position:fixed;right:14px;bottom:72px;z-index:9999;display:flex;align-items:center;gap:2px;padding:4px;pointer-events:auto;touch-action:manipulation;background:rgba(24,24,24,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.45);}' +
-      '#oc-rune-mic{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
+      '#oc-rune-voice-bar{position:fixed;right:14px;bottom:72px;z-index:9999;display:flex;align-items:center;gap:2px;padding:3px;pointer-events:auto;touch-action:manipulation;background:rgba(24,24,24,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.45);}' +
+      '#oc-rune-mic{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
       '#oc-rune-mic:active{background:rgba(70,70,70,0.95);transform:scale(0.95);}' +
-      '#oc-rune-attach{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
+      '#oc-rune-attach{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
       '#oc-rune-attach:active{background:rgba(70,70,70,0.95);transform:scale(0.95);}' +
+      '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
+      '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
+      '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
       '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:132px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
   }
@@ -266,6 +272,65 @@
     return false;
   }
 
+  // Walk up from an element to find the first opaque background and return
+  // its luminance (0..1), or null when no themed background is found.
+  function parseBgLuminance(el) {
+    var node = el;
+    for (var depth = 0; node && depth < 4; depth++) {
+      try {
+        var bg = getComputedStyle(node).backgroundColor || '';
+        var m = bg.match(/rgba?\(([^)]+)\)/);
+        if (m) {
+          var parts = m[1].split(',');
+          var rgb = [];
+          for (var i = 0; i < parts.length && i < 4; i++) rgb.push(parseFloat(parts[i]));
+          var alpha = rgb.length > 3 ? rgb[3] : 1;
+          if (alpha > 0.05 && rgb.length >= 3) {
+            return (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+          }
+        }
+      } catch (e) {}
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  // Dock the pill just below the composer's right corner, following it when
+  // the soft keyboard or visual viewport moves the composer. Style writes
+  // only happen when the target moved by more than 2px (no layout thrash),
+  // and the pill also flips to a light variant when Rune uses a light theme.
+  function positionVoiceBar(bar, anchorEl) {
+    if (!bar || !anchorEl || !anchorEl.getBoundingClientRect) return;
+    var r = anchorEl.getBoundingClientRect();
+    if (!r || r.width <= 0 || r.height <= 0) return;
+    var vv = window.visualViewport;
+    var vw = vv && vv.width ? vv.width : (window.innerWidth || 0);
+    var vh = vv && vv.height ? (vv.height + (vv.offsetTop || 0)) : (window.innerHeight || 0);
+    if (vw <= 0 || vh <= 0) return;
+    var right = Math.round(vw - r.right + 10);
+    var maxRight = Math.max(10, Math.round(vw * 0.45));
+    if (right < 10) right = 10;
+    if (right > maxRight) right = maxRight;
+    var bottom = Math.round(vh - r.bottom + 10);
+    var maxBottom = Math.max(96, Math.round(vh * 0.5));
+    if (bottom < 64) bottom = 64;
+    if (bottom > maxBottom) bottom = maxBottom;
+    if (Math.abs(right - lastBarRightPx) > 2 || Math.abs(bottom - lastBarBottomPx) > 2) {
+      lastBarRightPx = right;
+      lastBarBottomPx = bottom;
+      bar.style.right = right + 'px';
+      bar.style.bottom = bottom + 'px';
+    }
+    var lum = parseBgLuminance(anchorEl);
+    if (lum !== null) {
+      var light = lum > 0.62;
+      if (light !== lastBarLight) {
+        lastBarLight = light;
+        if (bar.classList && bar.classList.toggle) bar.classList.toggle('oc-light', light);
+      }
+    }
+  }
+
   function updateVoiceBarVisibility() {
     if (document.hidden) return;
     reportCurrentSession();
@@ -293,6 +358,9 @@
     if (lastBarVisible !== shouldShowBar) {
       lastBarVisible = shouldShowBar;
       bar.style.display = shouldShowBar ? 'flex' : 'none';
+    }
+    if (shouldShowBar) {
+      positionVoiceBar(bar, tbEl || taFocusedEl);
     }
   }
 
@@ -552,6 +620,11 @@
     if (!document.hidden) scheduleVisibilityCheck();
   });
   window.addEventListener('focus', scheduleVisibilityCheck);
+  window.addEventListener('resize', scheduleVisibilityCheck);
+  if (window.visualViewport && window.visualViewport.addEventListener) {
+    window.visualViewport.addEventListener('resize', scheduleVisibilityCheck);
+    window.visualViewport.addEventListener('scroll', scheduleVisibilityCheck);
+  }
   document.addEventListener('pointerdown', scheduleVisibilityCheck, { passive: true });
   document.addEventListener('touchstart', scheduleVisibilityCheck, { passive: true });
 
