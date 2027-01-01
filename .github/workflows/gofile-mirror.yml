@@ -59,8 +59,9 @@ jobs:
         run: |
           set -euo pipefail
           LINK=$(cat gofile-link.txt)
+          echo "::notice::GoFile mirror: $LINK"
           gh release view "$TAG" --json body --jq .body > release-notes-current.md
-          if grep -q "GoFile mirror" release-notes-current.md; then
+          if grep -q "gofile.io/d/" release-notes-current.md; then
             echo "GoFile link already present in release notes."
           else
             printf '\n### GoFile mirror\n\nDownload also available via GoFile: %s\n' "$LINK" >> release-notes-current.md
