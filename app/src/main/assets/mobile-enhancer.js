@@ -21,7 +21,8 @@
   var lastHomeVisible = null;
   var lastHomeBottomPx = -1;
   var lastHomeLight = null;
-  var lastWatermarkEl = null;
+  var lastWatermarkEls = [];
+  var lastHomeCompact = false;
   var lastMicTapMs = 0;
   var lastAttachTapMs = 0;
   var fileToastTimer = null;
@@ -178,18 +179,32 @@
       '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
-      '#oc-cpnk-home{position:fixed;left:16px;right:16px;bottom:220px;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;}' +
-      '.oc-home-greet{font-size:26px;line-height:1.28;font-weight:650;color:#F2F4FF;letter-spacing:.1px;margin:0 2px 14px;text-shadow:0 1px 8px rgba(0,0,0,.35);}' +
+            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;background:linear-gradient(180deg,rgba(7,8,15,.94) 0%,rgba(7,8,15,.90) 38%,rgba(7,8,15,.5) 54%,rgba(7,8,15,0) 72%);}' +
+      '.oc-home-top{flex:0 0 auto;}' +
+      '.oc-home-brandrow{display:flex;align-items:center;gap:12px;}' +
+      '.oc-home-logo{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB224,#D98E04);box-shadow:0 4px 14px rgba(217,142,4,.35);}' +
+      '.oc-home-greet{font-size:24px;line-height:1.28;font-weight:700;color:#F2F4FF;letter-spacing:.1px;text-shadow:0 1px 8px rgba(0,0,0,.35);}' +
       '.oc-home-greet .brand{color:#FFB224;}' +
-      '.oc-home-chips{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-height:48vh;overflow:hidden;}' +
-      '.oc-chip{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(21,24,41,.88);border:1px solid rgba(255,178,36,.30);color:#F2F4FF;font-size:14px;font-weight:550;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 3px 12px rgba(0,0,0,.35);backdrop-filter:blur(6px);transition:transform 100ms,background 120ms;}' +
-      '.oc-chip:active{transform:scale(.97);background:rgba(38,44,74,.94);}' +
-      '.oc-chip svg{flex:0 0 auto;color:#FFB224;}' +
+      '.oc-home-sub{margin:10px 2px 0;font-size:13.5px;line-height:1.4;color:#9AA3C7;}' +
+      '.oc-home-chips{display:flex;flex-direction:column;gap:8px;margin-top:auto;overflow:hidden;}' +
+      '.oc-chip{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px 9px 10px;border-radius:16px;background:#171B2E;border:1px solid rgba(255,178,36,.28);color:#F2F4FF;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:left;}' +
+      '.oc-chip:active{transform:scale(.98);background:#1F2438;}' +
+      '.oc-chip .ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.14);color:#FFB224;}' +
+      '.oc-chip-label{flex:1 1 auto;}' +
+      '.oc-chip-arrow{display:inline-flex;flex:0 0 auto;color:#9AA3C7;}' +
+      '#oc-cpnk-home.oc-light{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.90) 38%,rgba(255,255,255,.5) 54%,rgba(255,255,255,0) 72%);}' +
       '#oc-cpnk-home.oc-light .oc-home-greet{color:#141414;text-shadow:none;}' +
       '#oc-cpnk-home.oc-light .oc-home-greet .brand{color:#B97A0A;}' +
-      '#oc-cpnk-home.oc-light .oc-chip{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);color:#141414;box-shadow:0 3px 12px rgba(0,0,0,.12);}' +
-      '#oc-cpnk-home.oc-light .oc-chip svg{color:#B97A0A;}' +
-      '#oc-cpnk-home.oc-light .oc-chip:active{background:rgba(240,240,240,.97);}' +
+      '#oc-cpnk-home.oc-light .oc-home-sub{color:#5A5A5A;}' +
+      '#oc-cpnk-home.oc-light .oc-chip{background:#FFFFFF;border:1px solid rgba(0,0,0,.12);color:#141414;box-shadow:0 3px 12px rgba(0,0,0,.12);}' +
+      '#oc-cpnk-home.oc-light .oc-chip .ic{background:rgba(185,122,10,.12);color:#B97A0A;}' +
+      '#oc-cpnk-home.oc-light .oc-chip-arrow{color:#8A8A8A;}' +
+      '#oc-cpnk-home.oc-light .oc-chip:active{background:#F0F0F0;}' +
+      '#oc-cpnk-home.oc-home-compact{padding-top:8px;}' +
+      '#oc-cpnk-home.oc-home-compact .oc-home-sub{display:none;}' +
+      '#oc-cpnk-home.oc-home-compact .oc-home-greet{font-size:21px;}' +
+      '#oc-cpnk-home.oc-home-compact .oc-home-logo{width:34px;height:34px;border-radius:10px;}' +
+      '#oc-cpnk-home.oc-home-compact .oc-chip{padding:7px 12px 7px 8px;font-size:14px;}' +
       '.oc-rune-watermark-hide{opacity:0 !important;pointer-events:none !important;}' +
       '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:132px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
@@ -370,6 +385,9 @@
   // cap, a placeholder-aware composer-text check, and Rune's empty-state
   // "opencode" wordmark as a positive empty-chat signal. All scans are
   // cached for 400 ms to stay anti-lag friendly.
+  // Layout (v5.6.0 revamp): full-height panel below the header — greeting
+  // pinned at the top, chip stack anchored just above the composer, and a
+  // gradient backdrop masking Rune's empty-state wordmark behind the panel.
   var HOME_CHIPS = [
     { label: 'Build me an app',
       icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
@@ -396,18 +414,33 @@
     home = document.createElement('div');
     home.id = 'oc-cpnk-home';
     home.setAttribute('data-oc-voice-ui', '1');
+    var top = document.createElement('div');
+    top.className = 'oc-home-top';
+    var brandrow = document.createElement('div');
+    brandrow.className = 'oc-home-brandrow';
+    var logo = document.createElement('div');
+    logo.className = 'oc-home-logo';
+    logo.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B0D17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>';
+    brandrow.appendChild(logo);
     var greet = document.createElement('div');
     greet.className = 'oc-home-greet';
     greet.innerHTML = 'Hey there,<br>Talk to <span class="brand">CPNK</span>, ship your code.';
-    home.appendChild(greet);
+    brandrow.appendChild(greet);
+    top.appendChild(brandrow);
+    var sub = document.createElement('div');
+    sub.className = 'oc-home-sub';
+    sub.textContent = 'Pick a suggestion to get started, or just type below.';
+    top.appendChild(sub);
+    home.appendChild(top);
     var wrap = document.createElement('div');
     wrap.className = 'oc-home-chips';
     for (var i = 0; i < HOME_CHIPS.length; i++) {
       (function (chip) {
         var btn = document.createElement('button');
         btn.className = 'oc-chip';
-        btn.innerHTML = chip.icon + '<span></span>';
-        btn.querySelector('span').textContent = chip.label;
+        btn.innerHTML = '<span class="ic">' + chip.icon + '</span><span class="oc-chip-label"></span>' +
+          '<span class="oc-chip-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+        btn.querySelector('.oc-chip-label').textContent = chip.label;
         btn.addEventListener('pointerdown', stopBubbleOnly);
         btn.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -441,27 +474,34 @@
     return own;
   }
 
-  function findRuneWatermark() {
+  function findRuneWatermarks() {
     // Rune's empty-session splash renders a large "opencode" wordmark in the
-    // middle of the chat area; its presence signals an empty chat.
+    // middle of the chat area; its presence signals an empty chat. The
+    // wordmark may be one text node, split per-letter spans, or svg text —
+    // collect EVERY plausible candidate (hiding only the first was the
+    // v5.5.1 bug: the visible letters stayed behind the chips).
+    var out = [];
     try {
-      var els = document.querySelectorAll('div, span, p');
+      var els = document.querySelectorAll('div, span, p, text');
       for (var i = 0; i < els.length; i++) {
         var el = els[i];
         if (isOwnOverlayEl(el)) continue;
         if (el.closest && el.closest('#oc-cpnk-home')) continue;
-        var own = ownTextOf(el).trim();
-        if (own.toLowerCase() !== 'opencode') {
-          if (own.length !== 0) continue;
-          var flat = (el.innerText || '').trim().replace(/\s+/g, '').toLowerCase();
-          if (flat !== 'opencode') continue;
-          if (el.querySelectorAll('div, span, p').length > 12) continue;
+        var own = ownTextOf(el).trim().toLowerCase();
+        var isWm = own === 'opencode';
+        if (!isWm && own.length === 0) {
+          var flat = (el.innerText || el.textContent || '').trim().replace(/\s+/g, '').toLowerCase();
+          if (flat === 'opencode') {
+            var fs = parseFloat((getComputedStyle(el).fontSize || '0'), 10) || 0;
+            if (fs >= 24 || (el.querySelectorAll ? el.querySelectorAll('div, span, p').length : 99) <= 12) isWm = true;
+          }
         }
+        if (!isWm) continue;
         var r = el.getBoundingClientRect();
-        if (r.width >= 80 && r.height >= 20) return el;
+        if (r && r.width >= 80 && r.height >= 20) out.push(el);
       }
     } catch (e) {}
-    return null;
+    return out;
   }
 
   function promptHasText(anchorEl) {
@@ -544,25 +584,43 @@
               // absorbing growth here avoids mistaking it for content.
               homeBaselineLen = total;
             }
-            var wm = findRuneWatermark();
-            if (lastWatermarkEl && lastWatermarkEl !== wm && lastWatermarkEl.isConnected &&
-                lastWatermarkEl.classList) {
-              lastWatermarkEl.classList.remove('oc-rune-watermark-hide');
+            var wmList = findRuneWatermarks();
+            for (var wi = 0; wi < lastWatermarkEls.length; wi++) {
+              var oldWm = lastWatermarkEls[wi];
+              if (wmList.indexOf(oldWm) === -1 && oldWm.isConnected && oldWm.classList) {
+                oldWm.classList.remove('oc-rune-watermark-hide');
+              }
             }
-            lastWatermarkEl = wm;
+            lastWatermarkEls = wmList;
             hasContent = hasCentralLongText(anchorEl, r, vh)
-              || (!wm && ((homeBaselineLen >= 0 && total > homeBaselineLen + 160) || total > 2400));
+              || (!wmList.length && ((homeBaselineLen >= 0 && total > homeBaselineLen + 160) || total > 2400));
             homeContentCache = { at: now, has: hasContent };
           }
           show = !hasContent && !promptHasText(anchorEl);
           if (show) {
-            var bottom = Math.round(vh - r.top + (pillShown ? 70 : 22));
-            var maxBottom = Math.max(140, Math.round(vh - 70));
-            if (bottom < 80) bottom = 80;
-            if (bottom > maxBottom) bottom = maxBottom;
-            if (Math.abs(bottom - lastHomeBottomPx) > 2) {
-              lastHomeBottomPx = bottom;
-              home.style.bottom = bottom + 'px';
+            var gapPx = pillShown ? 64 : 18;
+            var padBottom = Math.round(vh - r.top + gapPx);
+            var maxPad = Math.max(140, Math.round(vh - 70));
+            if (padBottom < 80) padBottom = 80;
+            if (padBottom > maxPad) padBottom = maxPad;
+            if (Math.abs(padBottom - lastHomeBottomPx) > 2) {
+              lastHomeBottomPx = padBottom;
+              home.style.paddingBottom = padBottom + 'px';
+            }
+            // Keep the chip stack sized to the space between the greeting
+            // block and the composer; compact mode on short screens.
+            var topEl = home.querySelector('.oc-home-top');
+            var chipsWrap = home.querySelector('.oc-home-chips');
+            if (topEl && chipsWrap && topEl.getBoundingClientRect) {
+              var avail = Math.round(r.top - topEl.getBoundingClientRect().bottom - gapPx - 10);
+              var compact = avail < 260;
+              if (compact !== lastHomeCompact) {
+                lastHomeCompact = compact;
+                if (home.classList && home.classList.toggle) home.classList.toggle('oc-home-compact', compact);
+                avail = Math.round(r.top - topEl.getBoundingClientRect().bottom - gapPx - 10);
+              }
+              if (avail < 90) avail = 90;
+              chipsWrap.style.maxHeight = avail + 'px';
             }
             var lum = parseBgLuminance(anchorEl);
             if (lum !== null) {
@@ -578,14 +636,16 @@
     }
     if (show !== lastHomeVisible) {
       lastHomeVisible = show;
-      home.style.display = show ? 'block' : 'none';
+      home.style.display = show ? 'flex' : 'none';
     }
     // Hide Rune's empty-state "opencode" wordmark while the greeting is up
     // so the two do not collide visually.
-    if (lastWatermarkEl && lastWatermarkEl.isConnected && lastWatermarkEl.classList) {
-      var wmHidden = lastWatermarkEl.classList.contains('oc-rune-watermark-hide');
-      if (show && !wmHidden) lastWatermarkEl.classList.add('oc-rune-watermark-hide');
-      else if (!show && wmHidden) lastWatermarkEl.classList.remove('oc-rune-watermark-hide');
+    for (var wi2 = 0; wi2 < lastWatermarkEls.length; wi2++) {
+      var wmEl = lastWatermarkEls[wi2];
+      if (!wmEl || !wmEl.isConnected || !wmEl.classList) continue;
+      var wmHidden = wmEl.classList.contains('oc-rune-watermark-hide');
+      if (show && !wmHidden) wmEl.classList.add('oc-rune-watermark-hide');
+      else if (!show && wmHidden) wmEl.classList.remove('oc-rune-watermark-hide');
     }
   }
 

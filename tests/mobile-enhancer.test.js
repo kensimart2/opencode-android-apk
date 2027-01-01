@@ -127,9 +127,12 @@ function expectedPos() {
   // v5.5.0: TRAE-style home overlay (greeting + suggestion chips) on empty chat.
   const home = w.document.getElementById('oc-cpnk-home');
   assert.ok(home, 'home overlay exists');
-  assert.strictEqual(home.style.display, 'block', 'home overlay visible on empty chat');
+  assert.strictEqual(home.style.display, 'flex', 'home overlay visible on empty chat');
   const chips = home.querySelectorAll('.oc-chip');
   assert.strictEqual(chips.length, 5, 'five suggestion chips');
+  assert.strictEqual(chips[0].querySelector('.oc-chip-label').textContent, 'Build me an app', 'chip label rendered');
+  assert.ok(home.querySelector('.oc-home-top'), 'greeting zone exists');
+  assert.ok(home.querySelector('.oc-home-logo'), 'brand logo exists');
   chips[0].click();
   assert.ok(ta.value.includes('Help me build an app'), 'chip inserts starter prompt');
   await sleep(600);
@@ -137,7 +140,7 @@ function expectedPos() {
   ta.value = '';
   w.dispatchEvent(new w.Event('resize')); // programmatic clear fires no mutation; real typing does
   await sleep(600);
-  assert.strictEqual(home.style.display, 'block', 'overlay returns when composer cleared');
+  assert.strictEqual(home.style.display, 'flex', 'overlay returns when composer cleared');
   // v5.5.1 regression (from on-device screenshot): Rune's empty-state
   // "opencode" wordmark is a positive empty-chat signal; the overlay stays
   // up and the wordmark is hidden while the greeting is shown.
@@ -146,8 +149,16 @@ function expectedPos() {
   mockRect(wm, 20, 140, 320, 50);
   w.document.body.appendChild(wm);
   await sleep(700);
-  assert.strictEqual(home.style.display, 'block', 'overlay visible with Rune wordmark present');
+  assert.strictEqual(home.style.display, 'flex', 'overlay visible with Rune wordmark present');
   assert.ok(wm.classList.contains('oc-rune-watermark-hide'), 'wordmark hidden while overlay shown');
+  // v5.6.0: split-letter wordmark containers are also collected and hidden.
+  const wm2 = w.document.createElement('div');
+  wm2.innerHTML = '<span>o</span><span>p</span><span>e</span><span>n</span><span>c</span><span>o</span><span>d</span><span>e</span>';
+  mockRect(wm2, 20, 210, 320, 50);
+  w.document.body.appendChild(wm2);
+  await sleep(700);
+  assert.strictEqual(home.style.display, 'flex', 'overlay still visible with split-letter wordmark');
+  assert.ok(wm2.classList.contains('oc-rune-watermark-hide'), 'split-letter wordmark hidden while overlay shown');
   const msg = w.document.createElement('div');
   msg.textContent = 'This is a fairly long assistant message that should hide the home overlay from view.';
   mockRect(msg, 20, 200, 400, 60);
@@ -155,9 +166,10 @@ function expectedPos() {
   await sleep(700);
   assert.strictEqual(home.style.display, 'none', 'overlay hides when messages exist');
   assert.ok(!wm.classList.contains('oc-rune-watermark-hide'), 'wordmark restored when overlay hides');
+  assert.ok(!wm2.classList.contains('oc-rune-watermark-hide'), 'split-letter wordmark restored when overlay hides');
   msg.remove();
   await sleep(700);
-  assert.strictEqual(home.style.display, 'block', 'overlay returns when messages gone');
+  assert.strictEqual(home.style.display, 'flex', 'overlay returns when messages gone');
 
   // v5.5.1 regression (root cause on device): a textbox-anchor composer whose
   // placeholder is real text ("Ask anything, / for commands, @ for context...")
@@ -172,16 +184,16 @@ function expectedPos() {
   mockRect(ph, 30, 310, 300, 20);
   w.document.body.appendChild(tb);
   await sleep(700);
-  assert.strictEqual(home.style.display, 'block', 'overlay ignores composer placeholder text');
+  assert.strictEqual(home.style.display, 'flex', 'overlay ignores composer placeholder text');
   ph.textContent = 'hello draft';
   await sleep(700);
   assert.strictEqual(home.style.display, 'none', 'overlay hides when textbox has typed text');
   ph.textContent = 'Ask anything, / for commands, @ for context...';
   await sleep(700);
-  assert.strictEqual(home.style.display, 'block', 'overlay returns when textbox back to placeholder');
+  assert.strictEqual(home.style.display, 'flex', 'overlay returns when textbox back to placeholder');
   tb.remove();
   await sleep(700);
-  assert.strictEqual(home.style.display, 'block', 'overlay still visible on textarea anchor after textbox removed');
+  assert.strictEqual(home.style.display, 'flex', 'overlay still visible on textarea anchor after textbox removed');
 
   // Attach button still calls the native picker.
   const attach = w.document.getElementById('oc-rune-attach');

@@ -14,7 +14,7 @@ on:
       release_tag:
         description: "Release to update with the GoFile link"
         type: string
-        default: "v5.5.1"
+        default: "v5.6.0"
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
           RUN_ID: ${{ inputs.source_run_id }}
         run: |
           set -euo pipefail
-          gh run download "$RUN_ID" -n cpnk-android-v5.5.1 -D mirror-apk
+          gh run download "$RUN_ID" -n cpnk-android-v5.6.0 -D mirror-apk
           ls -lh mirror-apk
           APK=$(find mirror-apk -name '*.apk' | head -n 1)
           test -n "$APK"
