@@ -13,6 +13,7 @@ Your AI coding assistant, running entirely on your phone — no PC needed. Power
 [![No Root Required](https://img.shields.io/badge/Root-NO%20ROOT%20REQUIRED-success?style=for-the-badge)](#-security--permissions)
 [![Crafted with Passion in Spain](https://img.shields.io/badge/Crafted%20with%20Passion%20in-Spain%20%F0%9F%87%AA%F0%9F%87%B8-FFD700?style=for-the-badge)](#-crafted-with-passion-in-spain)
 [![License](https://img.shields.io/badge/License-GPL%20v3-yellow?style=for-the-badge)](LICENSE.md)
+[![Website](https://img.shields.io/badge/Website-Latest%20Release%20%26%20Preview-FFB224?style=for-the-badge)](https://kensimart2.github.io/opencode-android-apk/)
 
 > **Unofficial Android APK Port & Native Toolchain Wrapper** for **[OpenCode (Rune)](https://github.com/anomalyco/opencode-rune)** — the current official wasm/WebGPU client actively developed by Anomaly / OpenCode — paired with the local `arm64-v8a` **[OpenCode v2.5.1](https://github.com/anomalyco/opencode)** engine ([opencode.ai](https://opencode.ai)). Runs natively on your phone (**NO ROOT REQUIRED**) with voice dictation, personal assistant capabilities, persistent cognitive memory, and pre-bundled **OpenJDK 21 + Gradle + Android SDK**. Crafted with passion in Spain 🇪🇸.
 
@@ -24,6 +25,8 @@ Your AI coding assistant, running entirely on your phone — no PC needed. Power
 > - **Official OpenCode (Rune) Client:** [github.com/anomalyco/opencode-rune](https://github.com/anomalyco/opencode-rune) (MIT License)
 > - **Official OpenCode Engine & CLI:** [github.com/anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT License)
 > - **Official OpenCode Website:** [opencode.ai](https://opencode.ai)
+
+> 🌐 **Website:** [kensimart2.github.io/opencode-android-apk](https://kensimart2.github.io/opencode-android-apk/) — always points to the latest release (one-tap APK download, GoFile mirror, release notes, release history) with an interactive preview of the new-chat screen, so you can check what's new without re-downloading. Published from `site/` via the GitHub Pages workflow; APK releases and the in-app update checker continue as usual.
 
 ---
 
