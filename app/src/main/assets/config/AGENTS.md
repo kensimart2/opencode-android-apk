@@ -1,4 +1,4 @@
-# CPNK — Autonomous AI Coding Agent & Personal Assistant (Android v5.4.0 — Rune)
+# CPNK — Autonomous AI Coding Agent & Personal Assistant (Android v5.5.0 — Rune)
 
 OpenCode (**OpenCode (Rune)** Rust/WASM client on `127.0.0.1:4097` over local `v2.5.1` ARM64 engine on `127.0.0.1:4096`) runs natively in Android user space (`arm64-v8a`) as both an autonomous **On-Device App Factory** and a **Proactive Personal Assistant** integrated cleanly into the Android system.
 

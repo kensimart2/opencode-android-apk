@@ -2,6 +2,14 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.5.0] - 2027-01-01
+
+### Added
+- **Empty-chat start screen (TRAE-style concept)**: `mobile-enhancer.js` now renders a DOM overlay above the composer on fresh/empty chats — a large greeting ("Hey there, Talk to CPNK, ship your code.") and five suggestion chips (Build me an app, Understand this project, Fix a bug, Write some code, Brainstorm ideas) with inline SVG icons. Tapping a chip inserts its starter prompt into Rune's composer via `_ocInsertPrompt` (never auto-sends). The overlay is theme-aware (navy glass + amber on dark, white cards on light), anchored above the composer/pill and following keyboard/viewport moves, and hides as soon as the chat has content: detection combines long own-text elements in the central band, mirror-text growth against a per-session baseline captured at session start, an absolute mirror-text cap, a non-empty composer check, and modal suppression — all cached at 400 ms to preserve the anti-lag design. Delivery via the host overlay (instead of patching Rune's Rust composer/dock views) keeps the upstream WASM build a color-only patch and makes the concept fully testable in jsdom.
+
+### Changed (version)
+- Version bump `5.4.0` (`231`) → `5.5.0` (`232`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes; the Rune WASM build is unchanged from v5.4.0 (cache-warm).
+
 ## [5.4.0] - 2027-01-01
 
 ### Added

@@ -14,6 +14,13 @@
   var lastBarRightPx = -1;
   var lastBarBottomPx = -1;
   var lastBarLight = null;
+  var homeBaselineLen = -1;
+  var homeBaselineSid = null;
+  var homeBaselineAtMs = Date.now() + 900;
+  var homeContentCache = { at: 0, has: false };
+  var lastHomeVisible = null;
+  var lastHomeBottomPx = -1;
+  var lastHomeLight = null;
   var lastMicTapMs = 0;
   var lastAttachTapMs = 0;
   var fileToastTimer = null;
@@ -43,6 +50,11 @@
       }
       if (sid && sid !== lastReportedSession) {
         lastReportedSession = sid;
+        // New chat surface: re-baseline the mirror-text heuristic (overlay).
+        homeBaselineSid = sid;
+        homeBaselineLen = -1;
+        homeBaselineAtMs = Date.now() + 900;
+        homeContentCache = { at: 0, has: false };
         if (window.AndroidBridge && window.AndroidBridge.saveLastSession) {
           window.AndroidBridge.saveLastSession(sid);
         }
@@ -165,6 +177,18 @@
       '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
+      '#oc-cpnk-home{position:fixed;left:16px;right:16px;bottom:220px;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;}' +
+      '.oc-home-greet{font-size:26px;line-height:1.28;font-weight:650;color:#F2F4FF;letter-spacing:.1px;margin:0 2px 14px;text-shadow:0 1px 8px rgba(0,0,0,.35);}' +
+      '.oc-home-greet .brand{color:#FFB224;}' +
+      '.oc-home-chips{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-height:48vh;overflow:hidden;}' +
+      '.oc-chip{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(21,24,41,.88);border:1px solid rgba(255,178,36,.30);color:#F2F4FF;font-size:14px;font-weight:550;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 3px 12px rgba(0,0,0,.35);backdrop-filter:blur(6px);transition:transform 100ms,background 120ms;}' +
+      '.oc-chip:active{transform:scale(.97);background:rgba(38,44,74,.94);}' +
+      '.oc-chip svg{flex:0 0 auto;color:#FFB224;}' +
+      '#oc-cpnk-home.oc-light .oc-home-greet{color:#141414;text-shadow:none;}' +
+      '#oc-cpnk-home.oc-light .oc-home-greet .brand{color:#B97A0A;}' +
+      '#oc-cpnk-home.oc-light .oc-chip{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);color:#141414;box-shadow:0 3px 12px rgba(0,0,0,.12);}' +
+      '#oc-cpnk-home.oc-light .oc-chip svg{color:#B97A0A;}' +
+      '#oc-cpnk-home.oc-light .oc-chip:active{background:rgba(240,240,240,.97);}' +
       '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:132px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
   }
@@ -332,6 +356,153 @@
     }
   }
 
+  // --- TRAE-style empty-chat home overlay ----------------------------------
+  // Greeting + suggestion chips anchored above the composer, shown only on
+  // an empty chat (no messages yet, composer text empty). Chips insert a
+  // starter prompt into Rune's composer (never auto-send). Detection is
+  // heuristic over the a11y mirror: long own-text elements in the central
+  // band, mirror-text growth vs the per-session baseline, and an absolute
+  // length cap. All scans are cached for 400 ms to stay anti-lag friendly.
+  var HOME_CHIPS = [
+    { label: 'Build me an app',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
+      prompt: 'Help me build an app. First ask me what kind of app I want, then build it step by step.' },
+    { label: 'Understand this project',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+      prompt: 'Look at the current project and explain what it is, how it is organized, and what already works.' },
+    { label: 'Fix a bug',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.5 3M16 2l-1.5 3M12 8a5 5 0 0 1 5 5v1H7v-1a5 5 0 0 1 5-5z"/><path d="M7 12H3M7 17l-3 2M21 12h-4M17 17l3 2M12 8v6"/></svg>',
+      prompt: 'I hit a bug. Ask me what happens, then track it down and fix it.' },
+    { label: 'Write some code',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>',
+      prompt: 'Help me write code for ' },
+    { label: 'Brainstorm ideas',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c.8.7 1 1.2 1 2h6c0-.8.2-1.3 1-2a6 6 0 0 0-4-10z"/></svg>',
+      prompt: 'Give me a few project ideas I can build on this phone, with a short pitch for each.' }
+  ];
+
+  function ensureHomeOverlay() {
+    injectStyle();
+    if (!document.body) return null;
+    var home = document.getElementById('oc-cpnk-home');
+    if (home) return home;
+    home = document.createElement('div');
+    home.id = 'oc-cpnk-home';
+    home.setAttribute('data-oc-voice-ui', '1');
+    var greet = document.createElement('div');
+    greet.className = 'oc-home-greet';
+    greet.innerHTML = 'Hey there,<br>Talk to <span class="brand">CPNK</span>, ship your code.';
+    home.appendChild(greet);
+    var wrap = document.createElement('div');
+    wrap.className = 'oc-home-chips';
+    for (var i = 0; i < HOME_CHIPS.length; i++) {
+      (function (chip) {
+        var btn = document.createElement('button');
+        btn.className = 'oc-chip';
+        btn.innerHTML = chip.icon + '<span></span>';
+        btn.querySelector('span').textContent = chip.label;
+        btn.addEventListener('pointerdown', stopBubbleOnly);
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          window._ocInsertPrompt(chip.prompt, false);
+        });
+        wrap.appendChild(btn);
+      })(HOME_CHIPS[i]);
+    }
+    home.appendChild(wrap);
+    document.body.appendChild(home);
+    return home;
+  }
+
+  function mirrorTextTotal(excludeEls) {
+    try {
+      var total = document.body && document.body.innerText ? document.body.innerText.length : 0;
+      for (var i = 0; i < excludeEls.length; i++) {
+        var el = excludeEls[i];
+        if (el && el.innerText) total -= el.innerText.length;
+      }
+      return Math.max(0, total);
+    } catch (e) { return 0; }
+  }
+
+  function hasCentralLongText(anchorTop, vh) {
+    try {
+      var els = document.querySelectorAll('div, span, p');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (isOwnOverlayEl(el)) continue;
+        if (el.closest && el.closest('#oc-cpnk-home')) continue;
+        var own = '';
+        var nodes = el.childNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          if (nodes[j].nodeType === 3) own += nodes[j].textContent;
+        }
+        if (own.trim().length < 40) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.top > vh * 0.12 && r.bottom < anchorTop + 6) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function updateHomeOverlay(anchorEl, pillShown, modalOpen) {
+    var home = ensureHomeOverlay();
+    if (!home) return;
+    var show = false;
+    if (anchorEl && anchorEl.getBoundingClientRect && !modalOpen) {
+      var r = anchorEl.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        var vv = window.visualViewport;
+        var vh = vv && vv.height ? (vv.height + (vv.offsetTop || 0)) : (window.innerHeight || 0);
+        if (vh > 0) {
+          var now = Date.now();
+          var hasContent;
+          if (homeContentCache.at && now - homeContentCache.at < 400) {
+            hasContent = homeContentCache.has;
+          } else {
+            var total = mirrorTextTotal([
+              home,
+              document.getElementById('oc-file-toast'),
+              document.getElementById('oc-rune-voice-bar')
+            ]);
+            if (homeBaselineLen < 0 && now >= homeBaselineAtMs) homeBaselineLen = total;
+            hasContent = hasCentralLongText(r.top, vh)
+              || (homeBaselineLen >= 0 && total > homeBaselineLen + 160)
+              || total > 460;
+            homeContentCache = { at: now, has: hasContent };
+          }
+          var composerText = '';
+          var ta = window._ocFindPromptBox ? window._ocFindPromptBox() : null;
+          if (ta && 'value' in ta) composerText = ta.value || '';
+          else composerText = anchorEl.innerText || anchorEl.textContent || '';
+          show = !hasContent && !composerText.trim();
+          if (show) {
+            var bottom = Math.round(vh - r.top + (pillShown ? 70 : 22));
+            var maxBottom = Math.max(140, Math.round(vh * 0.62));
+            if (bottom < 80) bottom = 80;
+            if (bottom > maxBottom) bottom = maxBottom;
+            if (Math.abs(bottom - lastHomeBottomPx) > 2) {
+              lastHomeBottomPx = bottom;
+              home.style.bottom = bottom + 'px';
+            }
+            var lum = parseBgLuminance(anchorEl);
+            if (lum !== null) {
+              var light = lum > 0.62;
+              if (light !== lastHomeLight) {
+                lastHomeLight = light;
+                if (home.classList && home.classList.toggle) home.classList.toggle('oc-light', light);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (show !== lastHomeVisible) {
+      lastHomeVisible = show;
+      home.style.display = show ? 'block' : 'none';
+    }
+  }
+
   function updateVoiceBarVisibility() {
     if (document.hidden) return;
     reportCurrentSession();
@@ -363,6 +534,7 @@
     if (shouldShowBar) {
       positionVoiceBar(bar, tbEl || taFocusedEl);
     }
+    updateHomeOverlay(tbEl || taFocusedEl, shouldShowBar, modalOpen);
   }
 
   // Anti-lag scheduling: checks are driven by DOM mutations (coalesced via
