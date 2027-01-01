@@ -124,6 +124,30 @@ function expectedPos() {
   await sleep(500);
   assert.ok(!bar.classList.contains('oc-light'), 'dark theme removes light class');
 
+  // v5.5.0: TRAE-style home overlay (greeting + suggestion chips) on empty chat.
+  const home = w.document.getElementById('oc-cpnk-home');
+  assert.ok(home, 'home overlay exists');
+  assert.strictEqual(home.style.display, 'block', 'home overlay visible on empty chat');
+  const chips = home.querySelectorAll('.oc-chip');
+  assert.strictEqual(chips.length, 5, 'five suggestion chips');
+  chips[0].click();
+  assert.ok(ta.value.includes('Help me build an app'), 'chip inserts starter prompt');
+  await sleep(600);
+  assert.strictEqual(home.style.display, 'none', 'overlay hides once composer has text');
+  ta.value = '';
+  w.dispatchEvent(new w.Event('resize')); // programmatic clear fires no mutation; real typing does
+  await sleep(600);
+  assert.strictEqual(home.style.display, 'block', 'overlay returns when composer cleared');
+  const msg = w.document.createElement('div');
+  msg.textContent = 'This is a fairly long assistant message that should hide the home overlay from view.';
+  mockRect(msg, 20, 200, 400, 60);
+  w.document.body.appendChild(msg);
+  await sleep(700);
+  assert.strictEqual(home.style.display, 'none', 'overlay hides when messages exist');
+  msg.remove();
+  await sleep(700);
+  assert.strictEqual(home.style.display, 'block', 'overlay returns when messages gone');
+
   // Attach button still calls the native picker.
   const attach = w.document.getElementById('oc-rune-attach');
   assert.ok(attach, 'attach button exists');
