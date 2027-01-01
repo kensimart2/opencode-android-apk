@@ -55,7 +55,7 @@ jobs:
               echo "::error::${line}"
             done
             if [ -f app/build/reports/lint-results-release.txt ]; then
-              head -n 80 app/build/reports/lint-results-release.txt | while IFS= read -r line; do
+              grep ": Error:" app/build/reports/lint-results-release.txt | head -n 60 | while IFS= read -r line; do
                 echo "::error::lint: ${line}"
               done
             fi
