@@ -2,6 +2,18 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.1.1] - 2027-01-01
+
+### Changed
+- **Anti-Lag Scrolling**: Replaced `mobile-enhancer.js`'s permanent 250 ms polling loop (which scanned every button and forced layout via `getBoundingClientRect`/`getComputedStyle` 4×/second, even when idle) with mutation-driven checks: a `MutationObserver` coalesced through `requestAnimationFrame` with a 150 ms floor, cached Send/Stop button validation (one rect read instead of a full scan), time-based composer-grace instead of poll counting, `location.href` caching for session reporting, and a full pause while `document.hidden`. Native side now re-injects the enhancer only when a cheap `window._ocRuneBridgeInstalled` probe reports it missing, instead of blind re-injects at 450/1400 ms and on every history update.
+- **WebView Performance**: Enabled offscreen pre-raster (API 26+) and an explicit hardware layer, and removed algorithmic darkening / forced-dark repaint passes (Rune is already dark-themed) that taxed the canvas compositor on every frame.
+
+### Added
+- **Tidier Chat Chrome**: Attach + mic controls are now a single slim pill anchored bottom-right above the provider tip (shared chrome, no per-button shadows), the toast offset matches, and the Home screen's "Connect to 75+ providers…" tip is auto-dismissed once via its accessibility-mirror dismiss button (Rune then hides it for 30 days; strict same-row heuristic, skipped while a modal is open).
+
+### Changed (version)
+- Version bump `5.1.0` (`226`) → `5.1.1` (`227`) with matching release-workflow artifact/tag names. Bundled engine/toolchain assets unchanged.
+
 ## [5.1.0] - 2027-01-01
 
 ### Added

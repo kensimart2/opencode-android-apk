@@ -442,6 +442,21 @@ public class MainActivity extends Activity {
         deliverPendingPromptOrAction();
     }
 
+    /** Cheap re-check used after SPA history updates: full injection only when missing. */
+    private void ensureMobileScriptInjected() {
+        if (web == null || isFinishing() || isDestroyed()) return;
+        try {
+            web.evaluateJavascript("(function(){return !!window._ocRuneBridgeInstalled;})()", res -> {
+                if (web == null) return;
+                if ("true".equals(res)) {
+                    deliverPendingPromptOrAction();
+                } else {
+                    injectMobileEnhancements();
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
     private void deliverPendingPromptOrAction() {
         if (web == null) return;
         final String shared = pendingSharedPrompt;
@@ -1110,12 +1125,14 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        if (Build.VERSION.SDK_INT >= 33) {
-            s.setAlgorithmicDarkeningAllowed(true);
-        } else if (Build.VERSION.SDK_INT >= 29) {
-            @SuppressWarnings("deprecation")
-            int darkOn = WebSettings.FORCE_DARK_ON;
-            s.setForceDark(darkOn);
+        // Anti-lag (v5.1.1): Rune is a canvas app and already dark-themed, so
+        // WebView algorithmic darkening only adds repaint cost — leave it off.
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (Build.VERSION.SDK_INT >= 26) {
+            // Pre-rasterize offscreen tiles for smoother scrolling/compositing.
+            try {
+                s.setOffscreenPreRaster(true);
+            } catch (Throwable ignored) {}
         }
         if (swCleaned < BuildConfig.VERSION_CODE) {
             web.clearCache(true);
@@ -1254,8 +1271,9 @@ public class MainActivity extends Activity {
                 }
                 injectMobileEnhancements();
                 if (web != null) {
-                    web.postDelayed(MainActivity.this::injectMobileEnhancements, 450);
-                    web.postDelayed(MainActivity.this::injectMobileEnhancements, 1400);
+                    // One lightweight re-check instead of blind re-injects at
+                    // 450/1400 ms: injects the full script only if it is missing.
+                    web.postDelayed(MainActivity.this::ensureMobileScriptInjected, 900);
                     if (!splashDismissed) {
                         web.postDelayed(MainActivity.this::dismissSplashOnce, 2800);
                     }
@@ -1269,7 +1287,7 @@ public class MainActivity extends Activity {
                     extractAndSaveSessionFromUrl(url);
                 }
                 if (web != null) {
-                    web.postDelayed(MainActivity.this::injectMobileEnhancements, 120);
+                    web.postDelayed(MainActivity.this::ensureMobileScriptInjected, 120);
                 }
             }
         });
