@@ -536,7 +536,7 @@ public class DeviceBridgeService {
         if (nm == null) return;
         String ch = "pc";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(new NotificationChannel(ch, "OpenCode Alerts",
+            nm.createNotificationChannel(new NotificationChannel(ch, "CPNK Alerts",
                 NotificationManager.IMPORTANCE_DEFAULT));
         }
         Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -1128,7 +1128,7 @@ public class DeviceBridgeService {
                 ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
                     if (setVal != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("OpenCode", setVal));
+                        cm.setPrimaryClip(ClipData.newPlainText("CPNK", setVal));
                         resRef.set(setVal);
                     } else if (cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
                         CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(ctx);

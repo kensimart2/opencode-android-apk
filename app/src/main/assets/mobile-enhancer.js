@@ -559,38 +559,161 @@
     return true;
   };
 
-  // Native picker / share-sheet: files are copied to OpenCode/.uploads/<ts>/ — build a
-  // draft prompt with absolute paths (+ inline preview for small text files) so the AI reads them.
+  // --- Attach imported files as real browser Files -------------------------
+  // Picked files must show up as attachments in Rune's composer, not as a
+  // pasted text prompt the user has to delete by hand. We read the on-disk
+  // copies back through the native bridge (hard-bounded to 25 MB/file) and
+  // hand them to Rune's own file input (preferred) or a synthetic drop on
+  // the composer/canvas. The old path+preview draft remains ONLY as a
+  // fallback for oversize files or when no attachment path works, so the
+  // AI can still read those files from disk.
+  var ATTACH_MAX_BYTES = 25 * 1024 * 1024;
+
+  function base64ToUint8Array(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function makeBrowserFile(f) {
+    try {
+      if (!window.AndroidBridge || !window.AndroidBridge.readAttachmentBase64) return null;
+      if (f.size && f.size > ATTACH_MAX_BYTES) return null;
+      var b64 = window.AndroidBridge.readAttachmentBase64(f.path);
+      if (!b64) return null;
+      return new File([base64ToUint8Array(b64)], f.name || 'file', {
+        type: f.mime || 'application/octet-stream'
+      });
+    } catch (e) { return null; }
+  }
+
+  // Returns 'input', 'drop', or false.
+  function attachFilesToRune(fileObjs) {
+    if (!fileObjs.length || typeof DataTransfer === 'undefined') return false;
+    try {
+      var input = document.querySelector('input[type="file"]');
+      if (input) {
+        var dt = new DataTransfer();
+        for (var i = 0; i < fileObjs.length; i++) dt.items.add(fileObjs[i]);
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return 'input';
+      }
+    } catch (e) {}
+    try {
+      if (typeof DragEvent === 'undefined') return false;
+      var dt2 = new DataTransfer();
+      for (var j = 0; j < fileObjs.length; j++) dt2.items.add(fileObjs[j]);
+      var targets = [];
+      var tb = document.querySelector('[role="textbox"][aria-label]');
+      if (tb) targets.push(tb);
+      var canvas = document.querySelector('canvas');
+      if (canvas && canvas !== tb) targets.push(canvas);
+      targets.push(document);
+      for (var k = 0; k < targets.length; k++) {
+        try {
+          targets[k].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+          targets[k].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+        } catch (e2) {}
+      }
+      return 'drop';
+    } catch (e3) { return false; }
+  }
+
+  function attachmentEvidence(fileObjs) {
+    // A dropped file may surface as an accessibility-mirror button labelled
+    // with the file name (for example a remove-attachment control).
+    try {
+      var els = document.querySelectorAll('button, [role="button"]');
+      for (var i = 0; i < els.length; i++) {
+        if (isOwnOverlayEl(els[i])) continue;
+        var label = (els[i].getAttribute('aria-label') || els[i].innerText || '').toLowerCase();
+        for (var j = 0; j < fileObjs.length; j++) {
+          var nm = (fileObjs[j].name || '').toLowerCase();
+          if (nm && label.indexOf(nm) !== -1) return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function buildFilesPrompt(list) {
+    var prompt = locText(
+      'I attached the following file(s). Please read their contents and help me based on them:\n',
+      'Adjunté el/los siguiente(s) archivo(s). Lee su contenido y ayúdame en función de ellos:\n',
+      'Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:\n');
+    var previews = [];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      if (!f || !f.path) continue;
+      prompt += '- ' + f.path + (f.size ? ' (' + ocHumanSize(f.size) + ')' : '') + '\n';
+      if (f.textPreview) previews.push(f);
+    }
+    for (var j = 0; j < previews.length; j++) {
+      var p = previews[j];
+      prompt += '\n\n' + locText('Contents of ', 'Contenido de ', 'Isi file ') + p.name + ':\n```\n'
+        + String(p.textPreview).replace(/```/g, '`` `') + '\n```';
+      if (p.truncated) {
+        prompt += '\n' + locText(
+          '[preview truncated — read the full file at the path above]',
+          '[vista previa truncada — lee el archivo completo en la ruta anterior]',
+          '[pratinjau terpotong — baca file lengkapnya di path di atas]');
+      }
+    }
+    return prompt;
+  }
+
+  function attachedToastText() {
+    return locText(
+      'Attached as file(s) — write your message and tap Send',
+      'Adjunto como archivo(s) — escribe tu mensaje y pulsa Enviar',
+      'Terlampir sebagai file — tulis pesanmu lalu ketuk Kirim');
+  }
+
+  function fallbackToastText() {
+    return locText(
+      'Files attached above — review, then tap Send',
+      'Archivos adjuntos arriba — revísalos y pulsa Enviar',
+      'File terlampir di atas — periksa, lalu ketuk Kirim');
+  }
+
   window._ocOnFilesImported = function (json) {
     try {
       var files = (typeof json === 'string') ? JSON.parse(json) : json;
       if (!files || !files.length) return false;
-      var prompt = locText(
-        'I attached the following file(s). Please read their contents and help me based on them:\n',
-        'Adjunté el/los siguiente(s) archivo(s). Lee su contenido y ayúdame en función de ellos:\n',
-        'Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:\n');
-      var previews = [];
+      var valid = [];
       for (var i = 0; i < files.length; i++) {
-        var f = files[i];
-        if (!f || !f.path) continue;
-        prompt += '- ' + f.path + (f.size ? ' (' + ocHumanSize(f.size) + ')' : '') + '\n';
-        if (f.textPreview) previews.push(f);
+        if (files[i] && files[i].path) valid.push(files[i]);
       }
-      for (var j = 0; j < previews.length; j++) {
-        var p = previews[j];
-        prompt += '\n\n' + locText('Contents of ', 'Contenido de ', 'Isi file ') + p.name + ':\n```\n'
-          + String(p.textPreview).replace(/```/g, '`` `') + '\n```';
-        if (p.truncated) {
-          prompt += '\n' + locText(
-            '[preview truncated — read the full file at the path above]',
-            '[vista previa truncada — lee el archivo completo en la ruta anterior]',
-            '[pratinjau terpotong — baca file lengkapnya di path di atas]');
-        }
+      if (!valid.length) return false;
+
+      var attached = [];
+      var fallback = [];
+      for (var a = 0; a < valid.length; a++) {
+        var fo = makeBrowserFile(valid[a]);
+        if (fo) attached.push(fo); else fallback.push(valid[a]);
       }
-      window._ocQueueFilesPrompt(prompt, locText(
-        'Files attached above — review, then tap Send',
-        'Archivos adjuntos arriba — revísalos y pulsa Enviar',
-        'File terlampir di atas — periksa, lalu ketuk Kirim'));
+
+      var mode = attached.length ? attachFilesToRune(attached) : false;
+      if (mode === 'input') {
+        if (fallback.length) window._ocQueueFilesPrompt(buildFilesPrompt(fallback), null);
+        window._ocShowFileToast(attachedToastText());
+        return true;
+      }
+      if (mode === 'drop') {
+        setTimeout(function () {
+          if (attachmentEvidence(attached)) {
+            if (fallback.length) window._ocQueueFilesPrompt(buildFilesPrompt(fallback), null);
+            window._ocShowFileToast(attachedToastText());
+          } else {
+            window._ocQueueFilesPrompt(buildFilesPrompt(valid), fallbackToastText());
+          }
+        }, 450);
+        return true;
+      }
+      window._ocQueueFilesPrompt(buildFilesPrompt(valid), fallbackToastText());
       return true;
     } catch (e) {
       return false;
@@ -616,6 +739,18 @@
     } catch (e) {}
   };
 
+  // One-time first-run hint so new users immediately get the two buttons.
+  function maybeShowOrientationTip() {
+    try {
+      if (!document.body) return;
+      if (localStorage.getItem('oc-cpnk-orient-v1')) return;
+      localStorage.setItem('oc-cpnk-orient-v1', '1');
+    } catch (e) { return; }
+    setTimeout(function () {
+      window._ocShowFileToast('Welcome to CPNK — tap the paperclip to attach files the AI can read, or the mic to talk instead of typing. Then tap Send.');
+    }, 1800);
+  }
+
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) scheduleVisibilityCheck();
   });
@@ -637,5 +772,6 @@
     scheduleVisibilityCheck();
   }, 600);
   setTimeout(maybeDismissProviderTip, 1500);
+  maybeShowOrientationTip();
   reportCurrentSession();
 })();

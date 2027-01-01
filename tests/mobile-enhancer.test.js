@@ -11,18 +11,21 @@ const js = fs.readFileSync(
 const dom = new JSDOM(
   '<!DOCTYPE html><html lang="id"><head></head><body><canvas></canvas>' +
   '<div id="wrap" style="background-color: rgb(245, 245, 245)">' +
-  '<textarea aria-label="Prompt"></textarea></div></body></html>',
+  '<textarea aria-label="Prompt"></textarea></div>' +
+  '<input type="file" id="rune-file" multiple style="display:none"></body></html>',
   { url: 'http://127.0.0.1:4097/?session=test', runScripts: 'outside-only', pretendToBeVisual: true }
 );
 const w = dom.window;
 
 let picked = false;
 const taps = [];
+let inputGotFiles = null;
 w.AndroidBridge = {
   pickFiles() { picked = true; },
   suppressKeyboard() {},
   saveLastSession() {},
   tapCanvasCss(x, y) { taps.push([x, y]); },
+  readAttachmentBase64() { return Buffer.from('Isi tugas.').toString('base64'); },
 };
 
 function mockRect(el, left, top, width, height) {
@@ -51,6 +54,26 @@ dismiss.setAttribute('aria-label', 'Dismiss');
 mockRect(dismiss, 320, 600, 24, 24);
 w.document.body.appendChild(tip);
 w.document.body.appendChild(dismiss);
+// jsdom lacks DataTransfer/FileList (real Chrome WebView has both); shim the
+// minimal surface the enhancer uses so the input-attach path stays tested.
+class FakeDataTransfer {
+  constructor() {
+    this._files = [];
+    this.items = { add: (f) => this._files.push(f) };
+  }
+  get files() { return this._files; }
+}
+w.DataTransfer = FakeDataTransfer;
+const runeFileInput = w.document.querySelector('input[type="file"]');
+let assignedFiles = null;
+Object.defineProperty(runeFileInput, 'files', {
+  configurable: true,
+  get() { return assignedFiles; },
+  set(v) { assignedFiles = v; },
+});
+runeFileInput.addEventListener('change', (e) => {
+  inputGotFiles = e.target.files ? Array.from(e.target.files) : e.target.files;
+});
 
 w.eval(js);
 
@@ -107,14 +130,17 @@ function expectedPos() {
   attach.click();
   assert.ok(picked, 'pickFiles called');
 
-  // File import still inserts the AI-readable prompt.
+  // v5.3.0: import attaches a real File to Rune's input; chat stays empty
+  // (no path prompt dumped into the composer for the user to delete).
   const payload = JSON.stringify([
     { name: 'tugas.txt', path: '/storage/emulated/0/OpenCode/.uploads/20270101-120000/tugas.txt',
       size: 2048, mime: 'text/plain', textPreview: 'Isi tugas.', truncated: false },
   ]);
   assert.strictEqual(w._ocOnFilesImported(payload), true, 'import handled');
-  assert.ok(ta.value.includes('/.uploads/20270101-120000/tugas.txt'), 'prompt has path');
-  assert.ok(ta.value.includes('Isi tugas.'), 'prompt has preview');
+  assert.ok(inputGotFiles && inputGotFiles.length === 1, 'Rune input received a file');
+  assert.strictEqual(inputGotFiles[0].name, 'tugas.txt', 'attached file keeps its name');
+  assert.strictEqual(inputGotFiles[0].size, 10, 'attached file has the native bytes');
+  assert.ok(!(ta.value || '').includes('/.uploads/'), 'no path prompt dumped into chat');
 
   // Native Send button appearance hides our pill via MutationObserver (no polling).
   const send = w.document.createElement('button');

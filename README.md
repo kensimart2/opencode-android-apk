@@ -2,7 +2,9 @@
   <img src="opencode-icon.png" width="128" height="128" alt="OpenCode Android Unofficial Port Logo" />
 </p>
 
-# OpenCode APK for Android (Unofficial) 📱⚡
+# CPNK APK for Android (Unofficial) 📱⚡
+
+Your AI coding assistant, running entirely on your phone — no PC needed. Powered by the OpenCode Rune engine, packaged as CPNK.
 
 [![Unofficial Port](https://img.shields.io/badge/Status-Unofficial%20Android%20Port-orange?style=for-the-badge)](https://github.com/anomalyco/opencode)
 [![OpenCode Release](https://img.shields.io/github/v/release/Zar-Manah/opencode-android-apk?style=for-the-badge&color=blue)](https://github.com/Zar-Manah/opencode-android-apk/releases/latest)
@@ -59,10 +61,10 @@ Transform your Android smartphone or tablet into a self-contained AI software en
 [ Download opencode.apk ] ➔ [ Tap Install ] ➔ [ Allow Storage ] ➔ [ Code & Compile with AI ]
 ```
 
-1. **Download `opencode.apk`** from [GitHub Releases](https://github.com/Zar-Manah/opencode-android-apk/releases/latest) (recommended for all users — standalone signed APK, currently `v5.2.0` / 621 MB — engine `2.5.1`, Rune `2f3114d`).
+1. **Download `opencode.apk`** from [GitHub Releases](https://github.com/Zar-Manah/opencode-android-apk/releases/latest) (recommended for all users — standalone signed APK, currently `v5.3.0` / 621 MB — engine `2.5.1`, Rune `2f3114d`).
 2. **Install** the APK on your Android device (**Android 7.0+ / API 24+**, **64-bit `arm64-v8a`** CPU and an up-to-date Android System WebView).
 3. **Open the app** and grant **Storage access** (plus optional **Install built apps** and **Notifications**).
-4. **You're ready!** OpenCode automatically extracts its offline runtime and **OpenCode (Rune)** client, opens directly into your last conversation (or creates an initial workspace on first launch), and adapts automatically to **English** or **Spanish**. Works out of the box with free OpenCode models as well as your own provider API keys.
+4. **You're ready!** CPNK automatically extracts its offline runtime and **OpenCode (Rune)** client, opens directly into your last conversation (or creates an initial workspace on first launch), and adapts automatically to **English** or **Spanish**. Works out of the box with free OpenCode models as well as your own provider API keys.
 
 ---
 
@@ -96,11 +98,11 @@ Android Java sources and native C dispatchers (`oc_wrap.c`, `oc_preload.c`) comp
 
 ---
 
-## 🌟 Why OpenCode for Android Solves Every Mobile Pain Point
+## 🌟 Why CPNK for Android Solves Every Mobile Pain Point
 
 Existing terminal/proot workflows on Android suffer from severe friction: soft keyboards drop keystrokes, voice dictation breaks terminal buffers, OS battery limits interrupt active work, PRoot emulation slows compilation and heats devices, and agents lack access to Android package installation or screen inspection.
 
-**OpenCode APK for Android addresses these pain points natively:**
+**CPNK APK for Android addresses these pain points natively:**
 
 ### 1. ⌨️ OpenCode (Rune) Client, Keyboard & Voice Dictation
 - **Official OpenCode (Rune) Frontend**: Fullscreen Android WebView hosting the compiled **OpenCode (Rune)** client (`anomalyco/opencode-rune` `apps/web` served locally on `127.0.0.1:4097`) over the local `opencode v2.5.1` ARM64 engine (`127.0.0.1:4096`).
@@ -114,7 +116,7 @@ Existing terminal/proot workflows on Android suffer from severe friction: soft k
 - **W^X Compliant Dispatchers (`oc_wrap` + `oc_preload`)**: Lightweight C ELF helpers ([oc_wrap.c](app/src/main/jni/oc_wrap.c) and [oc_preload.c](app/src/main/jni/oc_preload.c)) aligned to 16 KB page boundaries resolve toolchain symlinks, OpenJDK paths (`dladdr`, `realpath`, `/proc/self/exe`), `adb`, `git`, `rg`, and scripts transparently on Android 7.0–17+.
 
 ### 3. 📱 Native App Launch, Screen Capture & Package Bridge (NO ROOT REQUIRED)
-OpenCode ships a local loopback device bridge ([pc](app/src/main/assets/bin/pc)) running inside standard unrooted Android user space:
+CPNK ships a local loopback device bridge ([pc](app/src/main/assets/bin/pc)) running inside standard unrooted Android user space:
 - **Screen Inspection (`pc shot`)**: Captures device screenshots on demand via official Android `MediaProjection` ([ScreenCaptureService.java](app/src/main/java/com/opencode/android/ScreenCaptureService.java)).
 - **App Launch & Packages**: Launches apps (`pc open <package>`), queries installed packages (`pc list`), runs scoped shell commands (`pc shell`), and posts notifications (`pc notify`).
 - **Native APK Installer**: Opens Android's system `PackageInstaller` prompt for built APKs (`pc install <path.apk>`).
@@ -132,7 +134,7 @@ Build, compile, sign, install, and visually inspect native Android apps without 
 ### 6. 🔋 Foreground Notification Controls & Standard Battery Behavior
 ```
 ┌─────────────────────────────────────────────────────────┐
-│ OpenCode                                                │
+│ CPNK                                                │
 │ ┌─────────────────────────┐   ┌───────────────────────┐ │
 │ │       24/7: OFF         │   │         Exit          │ │
 │ └─────────────────────────┘   └───────────────────────┘ │
@@ -150,12 +152,12 @@ Build, compile, sign, install, and visually inspect native Android apps without 
 ┌────────────────────────────────────────────────────────────────────┐
 │                    Android System (Linux Kernel)                   │
 ├─────────────────────────────────┬──────────────────────────────────┤
-│  OpenCode Host App (Java)       │  Device Bridge & Assistant       │
+│  CPNK Host App (Java)       │  Device Bridge & Assistant       │
 │  com.zarmanah.opencode          │  127.0.0.1:4399 (X-Bridge-Token) │
 │  WebView (WindowInsets.CONSUMED)│  MediaProjection + PackageInst.  │
 │  mobile-enhancer.js + Voice/TTS │  Reminders, Alarms, Calendar     │
 ├─────────────────────────────────┴──────────────────────────────────┤
-│      Compiled OpenCode (Rune) Client + Native arm64 Engine         │
+│      Compiled CPNK (Rune) Client + Native arm64 Engine         │
 │  ┌──────────────────────────────────────────────────────────────┐  │
 │  │ Frontend: anomalyco/opencode-rune (client on 127.0.0.1:4097)  │
 │  │ Backend:  anomalyco/opencode v2.5.1 musl (127.0.0.1:4096)    │  │
@@ -208,11 +210,11 @@ Build, compile, sign, install, and visually inspect native Android apps without 
 
 ## 🚀 Guided Initial Setup
 
-When launching OpenCode for the first time, a streamlined setup screen presents the app permissions:
+When launching CPNK for the first time, a streamlined setup screen presents the app permissions:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                       OpenCode                          │
+│                       CPNK                          │
 │ Storage access (/OpenCode)                  [  Allow  ] │
 │ Install built apps                          [  Allow  ] │
 │ Notifications                               [  Allow  ] │
@@ -224,36 +226,36 @@ When launching OpenCode for the first time, a streamlined setup screen presents 
 1. **`Storage access (/OpenCode)`** *(required)*:
    Tap **Allow** to manage your project workspace at `/storage/emulated/0/OpenCode`.
 2. **`Install built apps`** *(optional, required for `pc install`)*:
-   Tap **Allow** so OpenCode can trigger system installation for APKs you build on-device.
+   Tap **Allow** so CPNK can trigger system installation for APKs you build on-device.
 3. **`Notifications`** *(optional, recommended on Android 13+)*:
    Tap **Allow** to keep the background server status notification and `24/7` toggle visible.
 
-Once **Storage access** is granted, the local server boots automatically and OpenCode creates your initial workspace (`initial-project` / `proyecto-inicial`) and opens straight into Chat.
+Once **Storage access** is granted, the local server boots automatically and CPNK creates your initial workspace (`initial-project` / `proyecto-inicial`) and opens straight into Chat.
 
 ---
 
 ## File Upload & Attachments
 
-> 🇮🇩 **Ringkas:** ketuk ikon 📎 di samping mikrofon → pilih file (bisa banyak sekaligus) → file disalin ke `OpenCode/.uploads/` dan prompt berisi jalurnya otomatis terisi di kotak chat → ketuk **Kirim**. AI akan membaca file tersebut. Kamu juga bisa membagikan file ke OpenCode dari aplikasi lain (mis. Galeri/Files → Bagikan → OpenCode).
+> 🇮🇩 **Ringkas:** ketuk ikon 📎 di samping mikrofon → pilih file (bisa banyak sekaligus) → file tampil sebagai lampiran di kotak chat (bukan teks yang ditempel ke pesan) → tulis pesanmu → ketuk **Kirim**. File juga disalin ke `OpenCode/.uploads/` agar AI bisa membaca isinya. Kamu juga bisa membagikan file ke CPNK dari aplikasi lain (mis. Galeri/Files → Bagikan → CPNK).
 
 Three ways to attach a file so the AI can read it:
 
 1. **Paperclip button** (next to the mic in the chat bar): system file picker, multi-select, any file type.
 2. **Rune's own attach button**: unchanged in-page flow, plus a native on-disk copy under `.uploads/` (saved paths shown in a toast).
-3. **Android share sheet**: share files/images/PDFs to OpenCode from any app (`SEND` / `SEND_MULTIPLE`).
+3. **Android share sheet**: share files/images/PDFs to CPNK from any app (`SEND` / `SEND_MULTIPLE`).
 
 How it works:
 
 - Files are copied natively (background thread) to **`/storage/emulated/0/OpenCode/.uploads/<timestamp>/`** with sanitized, collision-proof names. No extra storage permission is needed — the picker/share grants access per file (SAF).
-- A draft prompt is inserted into the Rune composer listing the absolute paths; for small text/code files (≤ 64 KB preview, 128 KB total per batch) the content is embedded inline. The draft is *not* auto-sent — review it and tap **Send** (same flow as voice dictation).
-- Binary files (PDF, DOCX, XLSX, ZIP, images, …) are referenced by path; the agent reads/extracts them with its read/bash tools before answering (`AGENTS.md` instructs: read `.uploads/...` paths first).
+- The copied files are handed back to the chat as **real file attachments** (up to 25 MB per file via the bounded `readAttachmentBase64` bridge into Rune's own file input/drop handling), so they appear as attachment chips — never as pasted prompt text. Nothing is auto-sent: write your message and tap **Send**. Files over 25 MB, or if Rune refuses the synthetic attach, fall back to the previous draft-prompt flow listing absolute paths (with ≤ 64 KB inline text previews) so the AI can still read them from disk.
+- Attached binary files (PDF, DOCX, XLSX, ZIP, images, …) ride Rune's normal attachment pipeline; the on-disk `.uploads/` copy remains the safety net — the agent reads/extracts from there with its read/bash tools when needed (`AGENTS.md` instructs: read `.uploads/...` paths first).
 - Limits: **20 files per batch, 100 MB per file, 200 MB per batch**. Too-large or unreadable files are rejected with a toast and never leave partial files behind. In-app downloads are saved to `/storage/emulated/0/OpenCode/.downloads/`.
 
 ---
 
 ## 🛠️ Built-in Tooling & Bridge Commands
 
-OpenCode includes the `pc` local bridge CLI (authenticated per session with `X-Bridge-Token` via the bundled Bun runtime, zero `curl` dependency):
+CPNK includes the `pc` local bridge CLI (authenticated per session with `X-Bridge-Token` via the bundled Bun runtime, zero `curl` dependency):
 
 | Command | Description |
 |---|---|
@@ -292,7 +294,7 @@ OpenCode includes the `pc` local bridge CLI (authenticated per session with `X-B
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Model/API calls and loopback WebView ↔ local engine communication |
 | `MANAGE_EXTERNAL_STORAGE` *(API 30+)* / storage *(API ≤ 32)* | Reading and writing user code projects in `/storage/emulated/0/OpenCode` |
 | `REQUEST_INSTALL_PACKAGES` | Optional, triggers system `PackageInstaller` for user-built APKs (`pc install`) |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | Runs the local OpenCode coding server reliably in the foreground |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Runs the local CPNK coding server reliably in the foreground |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | User-consented screen capture for `pc shot` visual app verification |
 | `POST_NOTIFICATIONS` | Foreground status bar indicator with `24/7` & `Exit` controls |
 | `WAKE_LOCK` | Used strictly when the user explicitly toggles `24/7: ON` |
@@ -322,12 +324,13 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for complete component attr
 - [SECURITY.md](SECURITY.md) — Signing certificate fingerprints, checksum verification, and vulnerability disclosure
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Source build guide, NDK toolchain setup, and PR guidelines
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Upstream open-source notices
+- 💬 Discord community — help, tips & early news: <https://discord.gg/cgpU7MvsSg>
 
 ---
 
 ## 🇪🇸 Crafted with Passion in Spain
 
-**OpenCode APK for Android (Unofficial)** is packaged, engineered, and maintained from Madrid, Spain 🇪🇸 by **Zar-Manah**.
+**CPNK APK for Android (Unofficial)** is packaged, engineered, and maintained from Madrid, Spain 🇪🇸 by **Zar-Manah**.
 
 ---
 
