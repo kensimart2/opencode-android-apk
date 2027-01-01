@@ -17,20 +17,45 @@ import sys
 import urllib.request
 
 
-def fetch_server() -> str:
-    with urllib.request.urlopen("https://api.gofile.io/servers", timeout=60) as resp:
-        payload = json.load(resp)
-    server = ((payload.get("data") or {}).get("server") or "").strip()
-    if not server:
-        raise RuntimeError(f"GoFile /servers returned no server: {payload!r}")
+def _normalize_server(name: str) -> str:
     # Normalize variants ("store1", "store1.gofile.io", "https://store1.gofile.io/").
-    server = server.rstrip("/")
+    server = name.strip().rstrip("/")
     for prefix in ("https://", "http://"):
         if server.startswith(prefix):
             server = server[len(prefix):]
     if server.endswith(".gofile.io"):
         server = server[: -len(".gofile.io")]
     return server
+
+
+def parse_server(payload) -> str:
+    """Extract an upload server name from a GoFile /servers payload.
+
+    Current API shape: {"data": {"servers": [{"name": "store-eu-par-6", "zone": "eu"}, ...]}}
+    Legacy shape:      {"data": {"server": "store1"}}
+    """
+    data = payload.get("data") or {}
+    legacy = data.get("server") or ""
+    if isinstance(legacy, str) and legacy.strip():
+        return _normalize_server(legacy)
+    for key in ("servers", "serversAllZone"):
+        entries = data.get(key) or []
+        for entry in entries:
+            if isinstance(entry, dict):
+                name = (entry.get("name") or "").strip()
+            elif isinstance(entry, str):
+                name = entry.strip()
+            else:
+                name = ""
+            if name:
+                return _normalize_server(name)
+    raise RuntimeError(f"GoFile /servers returned no server: {payload!r}"[:500])
+
+
+def fetch_server() -> str:
+    with urllib.request.urlopen("https://api.gofile.io/servers", timeout=60) as resp:
+        payload = json.load(resp)
+    return parse_server(payload)
 
 
 def upload(path: str, server: str) -> str:

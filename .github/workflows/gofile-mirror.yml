@@ -1,0 +1,69 @@
+name: Mirror Release APK to GoFile
+
+# Reuses the APK artifact from a previous "Build APK (Release)" run and
+# uploads it to gofile.io without rebuilding (so the signing certificate
+# and the published release asset stay identical). On success the GoFile
+# link is appended to the GitHub Release notes.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Build APK workflow run ID whose artifact to mirror"
+        type: string
+        required: true
+      release_tag:
+        description: "Release to update with the GoFile link"
+        type: string
+        default: "v5.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    name: Upload artifact to GoFile
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download APK artifact from build run
+        id: download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" -n opencode-android-v5.1.0 -D mirror-apk
+          ls -lh mirror-apk
+          APK=$(find mirror-apk -name '*.apk' | head -n 1)
+          test -n "$APK"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to GoFile
+        id: gofile
+        env:
+          # Optional: repo secret GOFILE_TOKEN (GoFile account API token).
+          GOFILE_TOKEN: ${{ secrets.GOFILE_TOKEN }}
+        run: |
+          set -o pipefail
+          LINK=$(python3 scripts/upload-gofile.py "${{ steps.download.outputs.apk }}" | tee gofile-link.txt)
+          echo "link=$LINK" >> "$GITHUB_OUTPUT"
+          echo "GoFile mirror: $LINK" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add GoFile link to release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          LINK=$(cat gofile-link.txt)
+          gh release view "$TAG" --json body --jq .body > release-notes-current.md
+          if grep -q "GoFile mirror" release-notes-current.md; then
+            echo "GoFile link already present in release notes."
+          else
+            printf '\n### GoFile mirror\n\nDownload also available via GoFile: %s\n' "$LINK" >> release-notes-current.md
+            gh release edit "$TAG" --notes-file release-notes-current.md
+          fi
+          echo "Release: https://github.com/${{ github.repository }}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
