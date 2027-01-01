@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenCode</string>
+    <string name="app_name">CPNK</string>
     <string name="default_project_dir">proyek-awal</string>
 
     <!-- Initial Setup Screen -->
-    <string name="setup_subtitle">Aktifkan izin untuk coding, kompilasi &amp; tugas asisten tanpa hambatan.  ·  v%1$s</string>
+    <string name="setup_subtitle">Asisten coding yang tinggal di HP kamu · v%1$s</string>
     <string name="setup_allow">Izinkan</string>
     <string name="setup_files_pending">Akses penyimpanan (/OpenCode)</string>
     <string name="setup_files_granted">Akses penyimpanan diberikan</string>
@@ -12,40 +12,40 @@
     <string name="setup_install_granted">Instalasi aplikasi aktif</string>
     <string name="setup_notif_pending">Notifikasi &amp; Pengingat</string>
     <string name="setup_notif_granted">Notifikasi aktif</string>
-    <string name="setup_status_all_ready">Semua siap · membuka OpenCode…</string>
+    <string name="setup_status_all_ready">Semua siap — ketuk «Continue» bila sudah siap.</string>
     <string name="setup_status_summary">Penyimpanan: %1$s  ·  Instalasi: %2$s</string>
     <string name="setup_state_ok">OK</string>
     <string name="setup_state_pending">menunggu</string>
     <string name="setup_state_optional">opsional</string>
-    <string name="setup_btn_enter">Masuk OpenCode →</string>
+    <string name="setup_btn_enter">Masuk CPNK →</string>
     <string name="setup_btn_grant_required">Berikan akses penyimpanan untuk memulai</string>
 
     <!-- Main Activity & Splash -->
     <string name="tap_complete_setup">Ketuk di sini untuk menyelesaikan izin awal →</string>
     <string name="unsupported_abi_title">Arsitektur CPU Tidak Didukung</string>
-    <string name="unsupported_abi_msg">OpenCode Android memerlukan prosesor ARM 64-bit (arm64-v8a). ABI terdeteksi: %1$s</string>
+    <string name="unsupported_abi_msg">CPNK Android memerlukan prosesor ARM 64-bit (arm64-v8a). ABI terdeteksi: %1$s</string>
 
     <!-- Voice, TTS, Reminders & Shortcuts -->
     <string name="hud_stop_tts">Bisukan</string>
     <string name="voice_prompt_hint">Ucapkan tugas atau permintaanmu…</string>
     <string name="voice_unavailable">Pengenalan suara tidak terinstal di perangkat ini</string>
     <string name="rem_channel_name">Pengingat</string>
-    <string name="rem_default_title">Pengingat OpenCode</string>
+    <string name="rem_default_title">Pengingat CPNK</string>
     <string name="rem_default_body">Pengingat asisten pribadi terjadwal</string>
     <string name="rem_action_done">Selesai</string>
     <string name="rem_action_snooze">Tunda 10 mnt</string>
     <string name="shortcut_voice_short">Tanya Suara</string>
-    <string name="shortcut_voice_long">Tanya OpenCode dengan Suara</string>
+    <string name="shortcut_voice_long">Tanya CPNK dengan Suara</string>
     <string name="shortcut_project_short">Chat Baru</string>
-    <string name="shortcut_project_long">Sesi OpenCode Baru</string>
+    <string name="shortcut_project_long">Sesi CPNK Baru</string>
 
     <!-- Service & Screen Capture -->
-    <string name="boot_starting">Memulai OpenCode…</string>
+    <string name="boot_starting">Memulai CPNK…</string>
     <string name="boot_preparing_engine">Menyiapkan runtime v2.5.1…</string>
     <string name="boot_configuring_wrappers">Mengonfigurasi build &amp; bridge asisten…</string>
     <string name="boot_engine_ready_setup">Siap · selesaikan setup untuk meluncurkan</string>
     <string name="boot_starting_server">Memulai server lokal…</string>
-    <string name="boot_active">Membuka OpenCode…</string>
+    <string name="boot_active">Membuka CPNK…</string>
     <string name="boot_active_24_7">Aktif 24/7</string>
     <string name="boot_startup_error">Error startup: %1$s</string>
     <string name="boot_engine_launch_failed">Gagal meluncurkan: %1$s</string>
@@ -79,5 +79,12 @@
     <string name="update_download">Unduh</string>
     <string name="update_later">Nanti</string>
     <string name="renderer_crashed_restarting">WebView crash — memulai ulang…</string>
-    <string name="renderer_crashed_give_up">WebView terus crash. Silakan buka kembali OpenCode.</string>
+    <string name="renderer_crashed_give_up">WebView terus crash. Silakan buka kembali CPNK.</string>
+    <string name="setup_welcome_title">Welcome — this takes about a minute</string>
+    <string name="setup_welcome_body">CPNK is an AI coding assistant that runs entirely on this phone, no PC needed. Grant storage access so it has a workspace — installs and notifications below are optional extras you can skip.</string>
+    <string name="setup_btn_continue">Continue</string>
+    <string name="setup_btn_skip">Skip</string>
+    <string name="setup_permissions_later">You can change these anytime later in Android Settings.</string>
+    <string name="update_join_discord">Join our Discord</string>
+    <string name="update_discord_ps">P.S. Come hang out on our Discord for help, tips, and early news.</string>
 </resources>

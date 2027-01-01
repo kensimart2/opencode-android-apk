@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenCode</string>
+    <string name="app_name">CPNK</string>
     <string name="default_project_dir">proyecto-inicial</string>
 
     <!-- Initial Setup Screen -->
-    <string name="setup_subtitle">Activa estos permisos para programar, compilar y usar el asistente sin cortes.  ·  v%1$s</string>
+    <string name="setup_subtitle">Un asistente de código que vive en tu teléfono · v%1$s</string>
     <string name="setup_allow">Permitir</string>
     <string name="setup_files_pending">Acceso a archivos (/OpenCode)</string>
     <string name="setup_files_granted">Acceso a archivos activado</string>
@@ -12,40 +12,40 @@
     <string name="setup_install_granted">Instalación de apps activada</string>
     <string name="setup_notif_pending">Notificaciones y Recordatorios</string>
     <string name="setup_notif_granted">Notificaciones activadas</string>
-    <string name="setup_status_all_ready">Todo listo · abriendo OpenCode…</string>
+    <string name="setup_status_all_ready">Todo listo — toca «Continue» cuando quieras.</string>
     <string name="setup_status_summary">Archivos: %1$s  ·  Instalar: %2$s</string>
     <string name="setup_state_ok">OK</string>
     <string name="setup_state_pending">pendiente</string>
     <string name="setup_state_optional">opcional</string>
-    <string name="setup_btn_enter">Entrar en OpenCode →</string>
+    <string name="setup_btn_enter">Entrar en CPNK →</string>
     <string name="setup_btn_grant_required">Concede Acceso a archivos para empezar</string>
 
     <!-- Main Activity & Splash -->
     <string name="tap_complete_setup">Pulsa aquí para completar los permisos iniciales →</string>
     <string name="unsupported_abi_title">Arquitectura de CPU no compatible</string>
-    <string name="unsupported_abi_msg">OpenCode Android requiere un procesador ARM de 64 bits (arm64-v8a). ABIs detectadas: %1$s</string>
+    <string name="unsupported_abi_msg">CPNK Android requiere un procesador ARM de 64 bits (arm64-v8a). ABIs detectadas: %1$s</string>
 
     <!-- Voice, TTS, Reminders & Shortcuts -->
     <string name="hud_stop_tts">Silenciar</string>
     <string name="voice_prompt_hint">Di tu tarea o petición…</string>
     <string name="voice_unavailable">El reconocimiento de voz no está disponible en este dispositivo</string>
     <string name="rem_channel_name">Recordatorios</string>
-    <string name="rem_default_title">Recordatorio de OpenCode</string>
+    <string name="rem_default_title">Recordatorio de CPNK</string>
     <string name="rem_default_body">Recordatorio programado del asistente</string>
     <string name="rem_action_done">Hecho</string>
     <string name="rem_action_snooze">Posponer 10m</string>
     <string name="shortcut_voice_short">Preguntar por Voz</string>
-    <string name="shortcut_voice_long">Hablar con OpenCode</string>
+    <string name="shortcut_voice_long">Hablar con CPNK</string>
     <string name="shortcut_project_short">Nuevo Chat</string>
-    <string name="shortcut_project_long">Nueva Sesión en OpenCode</string>
+    <string name="shortcut_project_long">Nueva Sesión en CPNK</string>
 
     <!-- Service & Screen Capture -->
-    <string name="boot_starting">Iniciando OpenCode…</string>
+    <string name="boot_starting">Iniciando CPNK…</string>
     <string name="boot_preparing_engine">Preparando motor v2.5.1…</string>
     <string name="boot_configuring_wrappers">Configurando compilador y asistente…</string>
     <string name="boot_engine_ready_setup">Listo · termina los permisos para abrir</string>
     <string name="boot_starting_server">Iniciando servidor local…</string>
-    <string name="boot_active">Abriendo OpenCode…</string>
+    <string name="boot_active">Abriendo CPNK…</string>
     <string name="boot_active_24_7">Activo 24/7</string>
     <string name="boot_startup_error">Error al iniciar: %1$s</string>
     <string name="boot_engine_launch_failed">Error al iniciar: %1$s</string>
@@ -79,5 +79,12 @@
     <string name="update_download">Descargar</string>
     <string name="update_later">Más tarde</string>
     <string name="renderer_crashed_restarting">La vista web se cerró inesperadamente — reiniciando…</string>
-    <string name="renderer_crashed_give_up">La vista web sigue cerrándose. Vuelve a abrir OpenCode.</string>
+    <string name="renderer_crashed_give_up">La vista web sigue cerrándose. Vuelve a abrir CPNK.</string>
+    <string name="setup_welcome_title">Welcome — this takes about a minute</string>
+    <string name="setup_welcome_body">CPNK is an AI coding assistant that runs entirely on this phone, no PC needed. Grant storage access so it has a workspace — installs and notifications below are optional extras you can skip.</string>
+    <string name="setup_btn_continue">Continue</string>
+    <string name="setup_btn_skip">Skip</string>
+    <string name="setup_permissions_later">You can change these anytime later in Android Settings.</string>
+    <string name="update_join_discord">Join our Discord</string>
+    <string name="update_discord_ps">P.S. Come hang out on our Discord for help, tips, and early news.</string>
 </resources>

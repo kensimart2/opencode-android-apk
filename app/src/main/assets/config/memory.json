@@ -1,6 +1,6 @@
 {
-  "version": "5.2.0",
-  "identity": "OpenCode Android v5.2.0 (Official OpenCode Rune Rust/WASM UI + Local v2.5.1 Engine + Personal Assistant + File Upload)",
+  "version": "5.3.0",
+  "identity": "CPNK Android v5.3.0 (Official OpenCode Rune Rust/WASM UI + Local v2.5.1 Engine + Personal Assistant + File Upload)",
   "environment": {
     "platform": "Android",
     "architecture": "aarch64",

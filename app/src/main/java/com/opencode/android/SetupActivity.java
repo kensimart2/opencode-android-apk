@@ -35,7 +35,8 @@ public class SetupActivity extends Activity {
 
     static boolean needed(Context c) {
         if (!filesOk(c)) return true;
-        if (!notificationsOk(c)) return true;
+        // Notifications stay optional (the user can skip them here and enable
+        // them later in system settings), so only storage is required.
         return !c.getSharedPreferences("opencode_prefs", Context.MODE_PRIVATE)
             .getBoolean(PREF_SETUP_DONE, false);
     }
@@ -140,6 +141,7 @@ public class SetupActivity extends Activity {
     private LinearLayout notifCard;
     private TextView status;
     private Button continueBtn;
+    private Button skipBtn;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean alive;
     private boolean launched;
@@ -158,15 +160,15 @@ public class SetupActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.BLACK);
-        getWindow().setNavigationBarColor(Color.BLACK);
+        getWindow().setStatusBarColor(0xFF0B0D17);
+        getWindow().setNavigationBarColor(0xFF0B0D17);
 
         // Pre-copy only the server binary + lightweight wrappers while the user is in Setup
         startServiceCompat(new Intent(this, OpenCodeService.class).setAction(OpenCodeService.ACTION_PREWARM));
 
         float d = getResources().getDisplayMetrics().density;
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
+        scroll.setBackgroundColor(0xFF0B0D17);
         scroll.setFillViewport(true);
         scroll.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -183,24 +185,50 @@ public class SetupActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(0xFF0B0D17);
         int pad = (int) (22 * d);
         root.setPadding(pad, pad, pad, pad);
         root.setGravity(Gravity.CENTER_VERTICAL);
 
+        TextView badge = new TextView(this);
+        badge.setText("C");
+        badge.setTextSize(24);
+        badge.setTypeface(null, Typeface.BOLD);
+        badge.setTextColor(0xFF1A1206);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(roundedBox(0xFFFFB224, 0xFFFFB224, 0, 14 * d));
+        LinearLayout.LayoutParams badgeLp =
+            new LinearLayout.LayoutParams((int) (52 * d), (int) (52 * d));
+        badgeLp.bottomMargin = (int) (14 * d);
+        root.addView(badge, badgeLp);
+
         TextView title = new TextView(this);
         title.setText(R.string.app_name);
-        title.setTextSize(28);
+        title.setTextSize(32);
         title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(0xFFFAFAFA);
+        title.setTextColor(0xFFF2F4FF);
         root.addView(title);
 
         TextView sub = new TextView(this);
         sub.setText(getString(R.string.setup_subtitle, BuildConfig.VERSION_NAME));
-        sub.setTextColor(0xFF9CA3AF);
+        sub.setTextColor(0xFF9AA3C7);
         sub.setTextSize(14);
         sub.setPadding(0, (int) (6 * d), 0, (int) (20 * d));
         root.addView(sub);
+
+        TextView welcomeTitle = new TextView(this);
+        welcomeTitle.setText(R.string.setup_welcome_title);
+        welcomeTitle.setTextSize(16);
+        welcomeTitle.setTypeface(null, Typeface.BOLD);
+        welcomeTitle.setTextColor(0xFFF2F4FF);
+        root.addView(welcomeTitle);
+
+        TextView welcomeBody = new TextView(this);
+        welcomeBody.setText(R.string.setup_welcome_body);
+        welcomeBody.setTextSize(14);
+        welcomeBody.setTextColor(0xFF9AA3C7);
+        welcomeBody.setPadding(0, (int) (6 * d), 0, (int) (18 * d));
+        root.addView(welcomeBody);
 
         String allowLabel = getString(R.string.setup_allow);
 
@@ -227,10 +255,25 @@ public class SetupActivity extends Activity {
         }
 
         status = new TextView(this);
-        status.setTextColor(0xFF71717A);
+        status.setTextColor(0xFF77809F);
         status.setTextSize(13);
         status.setPadding(0, (int) (14 * d), 0, (int) (14 * d));
         root.addView(status);
+
+        LinearLayout buttonRow = new LinearLayout(this);
+        buttonRow.setOrientation(LinearLayout.HORIZONTAL);
+        buttonRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        skipBtn = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        skipBtn.setAllCaps(false);
+        skipBtn.setText(R.string.setup_btn_skip);
+        skipBtn.setTextSize(15);
+        skipBtn.setTypeface(null, Typeface.BOLD);
+        skipBtn.setTextColor(0xFF9AA3C7);
+        skipBtn.setPadding((int) (20 * d), (int) (14 * d), (int) (20 * d), (int) (14 * d));
+        skipBtn.setVisibility(View.GONE);
+        skipBtn.setOnClickListener(v -> finishSetup());
+        buttonRow.addView(skipBtn, new LinearLayout.LayoutParams(-2, -2));
 
         continueBtn = new Button(this, null, android.R.attr.borderlessButtonStyle);
         continueBtn.setAllCaps(false);
@@ -238,7 +281,18 @@ public class SetupActivity extends Activity {
         continueBtn.setTypeface(null, Typeface.BOLD);
         continueBtn.setPadding((int) (16 * d), (int) (14 * d), (int) (16 * d), (int) (14 * d));
         continueBtn.setOnClickListener(v -> finishSetup());
-        root.addView(continueBtn, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams continueLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        continueLp.leftMargin = (int) (12 * d);
+        buttonRow.addView(continueBtn, continueLp);
+
+        root.addView(buttonRow, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView permissionsHint = new TextView(this);
+        permissionsHint.setText(R.string.setup_permissions_later);
+        permissionsHint.setTextColor(0xFF77809F);
+        permissionsHint.setTextSize(12);
+        permissionsHint.setPadding(0, (int) (10 * d), 0, 0);
+        root.addView(permissionsHint);
 
         scroll.addView(root);
         setContentView(scroll);
@@ -262,7 +316,7 @@ public class SetupActivity extends Activity {
         int hPad = (int) (14 * d);
         int vPad = (int) (13 * d);
         card.setPadding(hPad, vPad, hPad, vPad);
-        card.setBackground(roundedBox(0xFF111114, 0xFF242429, Math.max(1, (int) (1 * d)), 12 * d));
+        card.setBackground(roundedBox(0xFF151829, 0xFF262C4A, Math.max(1, (int) (1 * d)), 12 * d));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
         cardLp.bottomMargin = (int) (10 * d);
         card.setLayoutParams(cardLp);
@@ -280,10 +334,10 @@ public class SetupActivity extends Activity {
         Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
         b.setText(s);
         b.setAllCaps(false);
-        b.setTextColor(0xFFFAFAFA);
+        b.setTextColor(0xFFF2F4FF);
         b.setTypeface(null, Typeface.BOLD);
         b.setTextSize(13);
-        b.setBackground(roundedBox(0xFF222227, 0xFF34343B, Math.max(1, (int) (1 * d)), 8 * d));
+        b.setBackground(roundedBox(0xFF1D2138, 0xFF3A4270, Math.max(1, (int) (1 * d)), 8 * d));
         b.setPadding((int) (16 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
         b.setMinWidth((int) (88 * d));
         b.setMinimumWidth((int) (88 * d));
@@ -320,13 +374,13 @@ public class SetupActivity extends Activity {
         if (btn != null) btn.setVisibility(granted ? View.GONE : View.VISIBLE);
         if (tv != null) {
             tv.setText(granted ? "✓  " + getString(grantedRes) : getString(pendingRes));
-            tv.setTextColor(granted ? 0xFFA1A1AA : 0xFFFAFAFA);
+            tv.setTextColor(granted ? 0xFF3DD68C : 0xFFF2F4FF);
             tv.setTypeface(null, granted ? Typeface.NORMAL : Typeface.BOLD);
         }
         if (card != null) {
             card.setBackground(roundedBox(
-                granted ? 0xFF0C0C0E : 0xFF111114,
-                granted ? 0xFF1D1D22 : 0xFF27272D,
+                granted ? 0xFF0F1D18 : 0xFF111114,
+                granted ? 0xFF256B4C : 0xFF262C4A,
                 Math.max(1, (int) (1 * d)), 12 * d));
         }
     }
@@ -357,13 +411,13 @@ public class SetupActivity extends Activity {
         boolean reqOk = files;
         if (status != null) {
             if (reqOk && unknown && notifs) {
-                status.setTextColor(0xFFFAFAFA);
+                status.setTextColor(0xFFF2F4FF);
                 status.setText(R.string.setup_status_all_ready);
             } else {
                 String ok = getString(R.string.setup_state_ok);
                 String pending = getString(R.string.setup_state_pending);
                 String optional = getString(R.string.setup_state_optional);
-                status.setTextColor(0xFF71717A);
+                status.setTextColor(0xFF77809F);
                 status.setText(getString(R.string.setup_status_summary,
                     files ? ok : pending, unknown ? ok : optional));
             }
@@ -371,21 +425,21 @@ public class SetupActivity extends Activity {
 
         if (continueBtn != null) {
             continueBtn.setEnabled(reqOk);
+            continueBtn.setText(reqOk ? R.string.setup_btn_continue : R.string.setup_btn_grant_required);
             if (reqOk) {
-                continueBtn.setText(R.string.setup_btn_enter);
-                continueBtn.setBackground(roundedBox(0xFFFAFAFA, 0xFFFAFAFA, 0, 10 * d));
-                continueBtn.setTextColor(0xFF09090B);
+                continueBtn.setBackground(roundedBox(0xFFFFB224, 0xFFFFB224, 0, 14 * d));
+                continueBtn.setTextColor(0xFF1A1206);
             } else {
-                continueBtn.setText(R.string.setup_btn_grant_required);
-                continueBtn.setBackground(roundedBox(0xFF141417, 0xFF242429, Math.max(1, (int) (1 * d)), 10 * d));
-                continueBtn.setTextColor(0xFF71717A);
+                continueBtn.setBackground(roundedBox(0xFF151829, 0xFF262C4A, Math.max(1, (int) (1 * d)), 14 * d));
+                continueBtn.setTextColor(0xFF77809F);
             }
         }
 
-        if (reqOk && unknown && notifs) {
-            handler.removeCallbacksAndMessages(null);
-            handler.postDelayed(this::finishSetup, 180);
-            return;
+        // Skip covers the optional steps (installs, notifications); storage
+        // access is the only hard requirement, so Skip appears once granted.
+        if (skipBtn != null) {
+            skipBtn.setVisibility(files ? View.VISIBLE : View.GONE);
+            skipBtn.setEnabled(files);
         }
 
         handler.removeCallbacksAndMessages(null);

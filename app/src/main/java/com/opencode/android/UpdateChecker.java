@@ -28,6 +28,7 @@ public final class UpdateChecker {
     private static final String TAG = "OcUpdateChecker";
     private static final String LATEST_RELEASE_URL =
             "https://api.github.com/repos/kensimart2/opencode-android-apk/releases/latest";
+    private static final String DISCORD_URL = "https://discord.gg/cgpU7MvsSg";
     private static final long CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     private static final long SNOOZE_MS = 7L * 24L * 60L * 60L * 1000L;
     private static final String PREFS = "opencode_prefs";
@@ -97,7 +98,13 @@ public final class UpdateChecker {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             AlertDialog.Builder builder = new AlertDialog.Builder(activity);
             builder.setTitle(R.string.update_available_title);
-            builder.setMessage(activity.getString(R.string.update_available_msg, version));
+            builder.setMessage(activity.getString(R.string.update_available_msg, version)
+                    + "\n\n" + activity.getString(R.string.update_discord_ps));
+            builder.setNeutralButton(R.string.update_join_discord, (dialog, which) -> {
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD_URL)));
+                } catch (Exception ignored) {}
+            });
             builder.setPositiveButton(R.string.update_download, (dialog, which) -> {
                 try {
                     activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));

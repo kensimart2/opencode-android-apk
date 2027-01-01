@@ -17,7 +17,7 @@ on:
       release_tag:
         description: "Release tag to create/update"
         type: string
-        default: "v5.2.0"
+        default: "v5.3.0"
 
 permissions:
   contents: write
@@ -62,12 +62,12 @@ jobs:
         run: |
           set -euo pipefail
           SRC=$(ls app/build/outputs/apk/release/*-release-arm64-v8a.apk | head -n 1)
-          DEST="opencode-android-v5.2.0-arm64-v8a.apk"
+          DEST="cpnk-android-v5.3.0-arm64-v8a.apk"
           cp "$SRC" "$DEST"
           ls -lh "$DEST"
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEST" | head -n 5)
           echo "$BADGING"
-          echo "$BADGING" | grep -q "versionName='5.2.0'"
+          echo "$BADGING" | grep -q "versionName='5.3.0'"
           echo "$BADGING" | grep -q "package: name='com.zarmanah.opencode'"
           sha256sum "$DEST" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -76,7 +76,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: opencode-android-v5.2.0
+          name: cpnk-android-v5.3.0
           path: |
             ${{ steps.apk.outputs.path }}
             SHA256SUMS.txt
@@ -100,27 +100,27 @@ jobs:
       - name: Write release notes
         run: |
           cat > release-notes.md <<'EOF'
-          ## OpenCode APK for Android v5.2.0 (Unofficial) — File Upload
+          ## CPNK APK for Android v5.3.0 (Unofficial)
 
           Standalone APK (`arm64-v8a`, Android 7.0+ / API 24+, **no root required**): OpenCode (Rune) client + local `v2.5.1` engine, JDK 21 + Android SDK 35 + Gradle on-device.
 
-          ### What's new in v5.2.0
+          ### What's new in v5.3.0
 
-          - **In-app update checker:** once a day the app quietly checks the GitHub releases feed and, when a newer APK exists, shows a dialog with a direct download link (GoFile mirror when listed). "Later" snoozes that version for 7 days. No account, no tracking — failures are silent.
-          - **WebView crash recovery:** if the WebView renderer dies (typically OOM on low-RAM devices → blank screen), the dead view is destroyed and the activity restarts itself with a fresh WebView. After 3 crashes within 2 minutes it stops retrying and tells you to reopen the app manually.
-          - **Composer-docked pill:** the attach/mic pill no longer sits at a guessed fixed offset — it docks just below the composer's right corner and follows it when the soft keyboard or viewport moves, flips to a light variant when Rune uses a light theme, and its buttons now meet the 48dp touch-target guideline.
-          - **Automated tests in CI:** JVM unit tests for the update checker (version comparison, GoFile link parsing) and jsdom tests for the enhancer (pill docking, theme detection, upload prompt, provider-tip dismiss) now run on every PR.
-          - **Anti-lag scrolling (v5.1.1)** and **file upload (v5.1.0)** carry over unchanged: tap the paperclip next to the mic, pick files, tap **Send**, and the AI reads them from `/storage/emulated/0/OpenCode/.uploads/<timestamp>/` (20 files/batch, 100 MB/file). You can also share files to OpenCode from any app.
+          - **Now called CPNK:** the app has a new name — launcher icon label, setup screen, notifications, shortcuts, and release files (`cpnk-android-v5.3.0-arm64-v8a.apk`). Nothing to migrate: the package id and your `/storage/emulated/0/OpenCode/` workspace stay exactly as they were, so this update installs right over v5.2.x with all sessions and settings intact. Under the hood it's still powered by the OpenCode Rune engine.
+          - **Uploads attach as real files:** tap the paperclip, pick a file, and it now shows up in the chat box as a proper attachment — gone is the old behavior that pasted a block of file-path text into your message and left you to delete it by hand. Files over 25 MB (or if the chat refuses the attach) still fall back to a path draft, and every file is still copied to `/storage/emulated/0/OpenCode/.uploads/` so the AI can read it either way.
+          - **A friendlier first run:** the setup screen was redone in a fresh navy-and-amber look with a short welcome note, a plain **Continue** button, and a **Skip** button for the optional steps (app installs & notifications — you can enable them anytime later in Android Settings). Storage access is the only step that's actually required. Inside the chat, a one-time tip points new users at the paperclip and mic buttons.
+          - **Discord, one tap away:** when an update is available, the dialog now also carries a **Join our Discord** button — help, tips, and early news at discord.gg/cgpU7MvsSg.
+          - Carried over from v5.2.0: daily update checker, WebView crash recovery, composer-docked pill, automated tests in CI.
 
           🇮🇩 *Cara pakai upload:* ketuk ikon 📎 di samping mikrofon → pilih file → ketuk **Kirim**. AI akan membaca file tersebut.
 
           ### Install
 
-          1. Download `opencode-android-v5.2.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
+          1. Download `cpnk-android-v5.3.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
           2. Allow installation from your browser/files app, then tap the APK to install.
-          3. Open OpenCode and grant **Storage access** on the setup screen. Done — the local engine starts automatically.
+          3. Open CPNK and grant **Storage access** on the setup screen (tap **Skip** for the optional steps). Done — the local engine starts automatically.
 
-          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum opencode-android-v5.2.0-arm64-v8a.apk`).
+          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.3.0-arm64-v8a.apk`).
 
           > **Signing note:** this CI build uses the standard Android debug-key fallback (no release keystore is configured in this repository). If you previously installed a differently-signed build, uninstall it first. See `SECURITY.md`.
           EOF
@@ -137,7 +137,7 @@ jobs:
           APK: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
-          TITLE="OpenCode APK for Android v5.2.0 (Unofficial) — File Upload"
+          TITLE="CPNK APK for Android v5.3.0 (Unofficial)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
@@ -151,7 +151,7 @@ jobs:
         run: |
           APK_NAME="${{ steps.apk.outputs.path }}"
           {
-            echo "### OpenCode Android v5.2.0"
+            echo "### CPNK Android v5.3.0"
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$(cut -d' ' -f1 SHA256SUMS.txt 2>/dev/null || echo '?')\`"
             echo "- GoFile: ${{ steps.gofile.outputs.link }}"

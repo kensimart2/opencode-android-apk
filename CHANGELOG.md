@@ -2,6 +2,26 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.3.0] - 2027-01-01
+
+### Changed (rebrand)
+- **Renamed OpenCode → CPNK** everywhere user-visible: launcher/app name (`R.string.app_name` in EN/ES/ID), setup screen title, boot/splash and shortcut/reminder strings, notification channel + titles (app-name driven), clipboard label, generated project READMEs ("Created with CPNK on Android"), README title/tagline/diagrams, release titles, and release artifact names (`cpnk-android-v<version>-arm64-v8a.apk`, `cpnk-desktop-<variant>-arm64-v8a.apk`). Deliberately unchanged for compatibility: `applicationId` (`com.zarmanah.opencode`), the `/storage/emulated/0/OpenCode/` workspace (incl. `.uploads/` + `.downloads/`), SharedPreferences name, engine/toolchain asset names, and upstream-attribution copy — updates install in place over v5.2.x with sessions/settings intact.
+
+### Fixed
+- **Uploads attach as real files**: imported files are no longer pasted into the composer as a path/preview text prompt the user had to delete by hand. The enhancer now reads the on-disk copies back through a new bounded bridge method (`AndroidBridge.readAttachmentBase64`, canonical-path confined to `.uploads/`, 25 MB/file cap), builds browser `File` objects, and hands them to Rune's own `<input type="file">` (preferred) or a synthetic drop on the composer/canvas (verified via the a11y mirror before trusting it). The previous draft-prompt flow remains only as a fallback for >25 MB files or when no attach path works, so the AI can still read everything from `.uploads/`.
+- **Setup could loop forever**: `SetupActivity.needed()` required the notifications permission, so skipping it re-showed setup on every launch despite `setup_done`. Notifications/installs are now genuinely optional; only storage access is required.
+
+### Added
+- **Discord invite in the update dialog**: when a newer release is found, the dialog message ends with an English "P.S." line and a neutral **Join our Discord** button (discord.gg/cgpU7MvsSg, one tap to the browser), next to Download/Later.
+- **Redesigned setup screen**: navy (#0B0D17) + amber (#FFB224) palette distinct from other forks, amber "C" brand badge, plain-English welcome copy (deliberately English in all locales), **Continue** primary button, **Skip** for the optional steps once storage is granted, and no more 180 ms auto-finish — the user taps Continue themselves.
+- **First-run orientation hint**: a one-time English toast in the chat points new users at the paperclip (attach files the AI can read) and mic buttons.
+
+### Testing
+- jsdom suite updated for the new upload behavior (native bytes reach Rune's file input as a named `File`; the composer text stays empty) with a minimal DataTransfer shim (jsdom lacks it; Chrome WebView has it natively). All previous suites (pill docking, themes, tip dismiss, Send visibility) retained.
+
+### Changed (version)
+- Version bump `5.2.0` (`228`) → `5.3.0` (`229`) including matching release-workflow artifact/tag names. Bundled engine/toolchain assets unchanged.
+
 ## [5.2.0] - 2027-01-01
 
 ### Added

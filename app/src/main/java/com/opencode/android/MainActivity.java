@@ -63,6 +63,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -194,7 +195,7 @@ public class MainActivity extends Activity {
                             pDir.mkdirs();
                             File readme = new File(pDir, "README.md");
                             try (FileOutputStream fos = new FileOutputStream(readme)) {
-                                fos.write(("# " + finalName + "\n\nCreated with OpenCode on Android.\n")
+                                fos.write(("# " + finalName + "\n\nCreated with CPNK on Android.\n")
                                     .getBytes(StandardCharsets.UTF_8));
                             }
                         }
@@ -282,6 +283,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pickFiles() {
             runOnUiThread(MainActivity.this::launchNativeFilePicker);
+        }
+
+        /**
+         * Bytes of a previously imported file (base64), so the enhancer can
+         * attach it to Rune as a real browser File instead of pasting a path
+         * prompt into the chat. Hard-bounded: only files inside
+         * OpenCode/.uploads and at most 25 MB; anything else returns null.
+         */
+        @JavascriptInterface
+        public String readAttachmentBase64(String path) {
+            try {
+                if (path == null || path.isEmpty()) return null;
+                File root = new File(workspaceDir(), ".uploads").getCanonicalFile();
+                File f = new File(path).getCanonicalFile();
+                if (!f.getPath().startsWith(root.getPath() + File.separator)) return null;
+                if (!f.isFile() || f.length() > 25L * 1024L * 1024L) return null;
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (FileInputStream in = new FileInputStream(f)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    long total = 0;
+                    while ((n = in.read(buf)) != -1) {
+                        total += n;
+                        if (total > 25L * 1024L * 1024L) return null;
+                        out.write(buf, 0, n);
+                    }
+                }
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return null;
+            }
         }
 
         /** Blob downloads from the Rune client: hand the bytes to native storage (bounded, off UI thread). */
@@ -1691,7 +1723,7 @@ public class MainActivity extends Activity {
         File readme = new File(initialDir, "README.md");
         if (!readme.exists()) {
             try (FileOutputStream out = new FileOutputStream(readme)) {
-                String content = "# " + initialDir.getName() + "\n\nCreated with OpenCode on Android.\n";
+                String content = "# " + initialDir.getName() + "\n\nCreated with CPNK on Android.\n";
                 out.write(content.getBytes(StandardCharsets.UTF_8));
             } catch (Exception ignored) {}
         }
