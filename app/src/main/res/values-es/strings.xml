@@ -64,4 +64,14 @@
     <string name="err_open_project">Error al abrir el proyecto</string>
     <string name="install_notif_success">Aplicación instalada correctamente</string>
     <string name="install_notif_failed">Error de instalación (%1$d)</string>
+
+    <!-- Subida de archivos / adjuntos (v5.1.0) -->
+    <string name="file_picker_title">Adjuntar archivos para que la IA los lea</string>
+    <string name="file_no_picker">No hay selector de archivos en este dispositivo</string>
+    <string name="files_attached_toast">%1$d archivo(s) listos para la IA — pulsa Enviar cuando esté listo</string>
+    <string name="file_import_failed_generic">No se pudo importar un archivo</string>
+    <string name="file_too_large">%1$s es demasiado grande (máx. 100 MB por archivo)</string>
+    <string name="attached_files_intro">Adjunté el/los siguiente(s) archivo(s). Lee su contenido y ayúdame en función de ellos:</string>
+    <string name="download_saved">Guardado en %1$s</string>
+    <string name="download_failed">Error de descarga</string>
 </resources>

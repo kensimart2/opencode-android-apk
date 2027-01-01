@@ -5,6 +5,9 @@
   var hideSuppressUntilMs = 0;
   var missingBoxStreak = 0;
   var lastMicTapMs = 0;
+  var lastAttachTapMs = 0;
+  var fileToastTimer = null;
+  var pendingFilesQueueTimer = null;
   var lastBarVisible = null;
   var lastReportedSession = '';
 
@@ -49,6 +52,16 @@
   function isEsUi() {
     var lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
     return lang.indexOf('es') === 0;
+  }
+
+  function isIdUi() {
+    var lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+    return lang.indexOf('id') === 0 || lang.indexOf('in') === 0;
+  }
+
+  function locText(en, es, id) {
+    if (isIdUi()) return id;
+    return isEsUi() ? es : en;
   }
 
   function isOwnOverlayEl(el) {
@@ -114,7 +127,10 @@
     st.textContent =
       '#oc-rune-voice-bar{position:fixed;right:18px;bottom:56px;z-index:9999;display:flex;align-items:center;gap:6px;pointer-events:auto;touch-action:manipulation;}' +
       '#oc-rune-mic{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:rgba(36,36,36,0.92);border:1px solid rgba(255,255,255,0.14);color:#ededed;box-shadow:0 2px 10px rgba(0,0,0,0.45);}' +
-      '#oc-rune-mic:active{background:rgba(60,60,60,0.95);transform:scale(0.95);}';
+      '#oc-rune-mic:active{background:rgba(60,60,60,0.95);transform:scale(0.95);}' +
+      '#oc-rune-attach{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:rgba(36,36,36,0.92);border:1px solid rgba(255,255,255,0.14);color:#ededed;box-shadow:0 2px 10px rgba(0,0,0,0.45);}' +
+      '#oc-rune-attach:active{background:rgba(60,60,60,0.95);transform:scale(0.95);}' +
+      '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:104px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
   }
 
@@ -168,6 +184,40 @@
         window.AndroidBridge.startVoice();
       }
     };
+    var attach = document.createElement('button');
+    attach.id = 'oc-rune-attach';
+    attach.type = 'button';
+    attach.setAttribute('data-oc-voice-ui', '1');
+    attach.setAttribute('aria-label', locText('Attach files for AI to read', 'Adjuntar archivos para que la IA los lea', 'Lampirkan file agar AI bisa membaca'));
+    attach.appendChild(makeSvg(
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+      '#ededed'
+    ));
+    attach.onclick = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var now = Date.now();
+      if (now - lastAttachTapMs < 500) return;
+      lastAttachTapMs = now;
+      if (window.AndroidBridge && window.AndroidBridge.suppressKeyboard) {
+        window.AndroidBridge.suppressKeyboard(250);
+      }
+      if (window.AndroidBridge && window.AndroidBridge.pickFiles) {
+        window.AndroidBridge.pickFiles();
+        return;
+      }
+      var inp = document.querySelector('input[type="file"]');
+      if (inp) {
+        inp.click();
+        return;
+      }
+      window._ocShowFileToast(locText(
+        'File picker not available',
+        'Selector de archivos no disponible',
+        'Pemilih file tidak tersedia'));
+    };
+    bar.appendChild(attach);
     bar.appendChild(mic);
 
     document.body.appendChild(bar);
@@ -264,6 +314,131 @@
       setTimeout(updateVoiceBarVisibility, 80);
     }
     return true;
+  };
+
+  window._ocShowFileToast = function (msg) {
+    if (!document.body) return;
+    var toast = document.getElementById('oc-file-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'oc-file-toast';
+      toast.setAttribute('data-oc-voice-ui', '1');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg || '';
+    toast.style.display = 'block';
+    if (fileToastTimer) clearTimeout(fileToastTimer);
+    fileToastTimer = setTimeout(function () {
+      toast.style.display = 'none';
+    }, 4500);
+  };
+
+  window._ocOnFilesError = function (msg) {
+    window._ocShowFileToast(msg || locText(
+      'A file could not be imported',
+      'No se pudo importar un archivo',
+      'Sebuah file gagal diimpor'));
+  };
+
+  function ocHumanSize(bytes) {
+    if (bytes === null || bytes === undefined) return '';
+    if (bytes < 1024) return bytes + ' B';
+    var units = ['KB', 'MB', 'GB'];
+    var v = bytes / 1024;
+    var i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v = v / 1024;
+      i++;
+    }
+    return (Math.round(v * 10) / 10) + ' ' + units[i];
+  }
+
+  // Retry inserting the attachment prompt until Rune's composer exists.
+  window._ocQueueFilesPrompt = function (promptText, readyMsg) {
+    if (pendingFilesQueueTimer) {
+      clearInterval(pendingFilesQueueTimer);
+      pendingFilesQueueTimer = null;
+    }
+    var tries = 0;
+    var attempt = function () {
+      tries++;
+      if (window._ocInsertPrompt(promptText, false)) {
+        if (pendingFilesQueueTimer) {
+          clearInterval(pendingFilesQueueTimer);
+          pendingFilesQueueTimer = null;
+        }
+        if (readyMsg) window._ocShowFileToast(readyMsg);
+        return true;
+      }
+      return false;
+    };
+    if (attempt()) return true;
+    pendingFilesQueueTimer = setInterval(function () {
+      if (attempt() || tries >= 30) {
+        if (pendingFilesQueueTimer) {
+          clearInterval(pendingFilesQueueTimer);
+          pendingFilesQueueTimer = null;
+        }
+      }
+    }, 400);
+    return true;
+  };
+
+  // Native picker / share-sheet: files are copied to OpenCode/.uploads/<ts>/ — build a
+  // draft prompt with absolute paths (+ inline preview for small text files) so the AI reads them.
+  window._ocOnFilesImported = function (json) {
+    try {
+      var files = (typeof json === 'string') ? JSON.parse(json) : json;
+      if (!files || !files.length) return false;
+      var prompt = locText(
+        'I attached the following file(s). Please read their contents and help me based on them:\n',
+        'Adjunté el/los siguiente(s) archivo(s). Lee su contenido y ayúdame en función de ellos:\n',
+        'Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:\n');
+      var previews = [];
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        if (!f || !f.path) continue;
+        prompt += '- ' + f.path + (f.size ? ' (' + ocHumanSize(f.size) + ')' : '') + '\n';
+        if (f.textPreview) previews.push(f);
+      }
+      for (var j = 0; j < previews.length; j++) {
+        var p = previews[j];
+        prompt += '\n\n' + locText('Contents of ', 'Contenido de ', 'Isi file ') + p.name + ':\n```\n'
+          + String(p.textPreview).replace(/```/g, '`` `') + '\n```';
+        if (p.truncated) {
+          prompt += '\n' + locText(
+            '[preview truncated — read the full file at the path above]',
+            '[vista previa truncada — lee el archivo completo en la ruta anterior]',
+            '[pratinjau terpotong — baca file lengkapnya di path di atas]');
+        }
+      }
+      window._ocQueueFilesPrompt(prompt, locText(
+        'Files attached above — review, then tap Send',
+        'Archivos adjuntos arriba — revísalos y pulsa Enviar',
+        'File terlampir di atas — periksa, lalu ketuk Kirim'));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  // Rune's own file chooser already delivered the URIs to the page; native only
+  // kept an on-disk copy. Confirm the saved paths without inserting a prompt.
+  window._ocOnWebViewFilesSaved = function (json) {
+    try {
+      var files = (typeof json === 'string') ? JSON.parse(json) : json;
+      if (!files || !files.length) return;
+      var names = [];
+      for (var i = 0; i < files.length; i++) {
+        if (files[i] && files[i].path) names.push(files[i].path);
+      }
+      if (!names.length) return;
+      var msg = locText(
+        'Also saved for the AI at:\n',
+        'También guardado para la IA en:\n',
+        'Juga tersimpan agar AI bisa membaca:\n') + names.join('\n');
+      window._ocShowFileToast(msg);
+    } catch (e) {}
   };
 
   setInterval(updateVoiceBarVisibility, 250);

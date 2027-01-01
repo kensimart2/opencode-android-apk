@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenCode</string>
+    <string name="default_project_dir">proyek-awal</string>
+
+    <!-- Initial Setup Screen -->
+    <string name="setup_subtitle">Aktifkan izin untuk coding, kompilasi &amp; tugas asisten tanpa hambatan.  ·  v%1$s</string>
+    <string name="setup_allow">Izinkan</string>
+    <string name="setup_files_pending">Akses penyimpanan (/OpenCode)</string>
+    <string name="setup_files_granted">Akses penyimpanan diberikan</string>
+    <string name="setup_install_pending">Instal aplikasi hasil build</string>
+    <string name="setup_install_granted">Instalasi aplikasi aktif</string>
+    <string name="setup_notif_pending">Notifikasi &amp; Pengingat</string>
+    <string name="setup_notif_granted">Notifikasi aktif</string>
+    <string name="setup_status_all_ready">Semua siap · membuka OpenCode…</string>
+    <string name="setup_status_summary">Penyimpanan: %1$s  ·  Instalasi: %2$s</string>
+    <string name="setup_state_ok">OK</string>
+    <string name="setup_state_pending">menunggu</string>
+    <string name="setup_state_optional">opsional</string>
+    <string name="setup_btn_enter">Masuk OpenCode →</string>
+    <string name="setup_btn_grant_required">Berikan akses penyimpanan untuk memulai</string>
+
+    <!-- Main Activity & Splash -->
+    <string name="tap_complete_setup">Ketuk di sini untuk menyelesaikan izin awal →</string>
+    <string name="unsupported_abi_title">Arsitektur CPU Tidak Didukung</string>
+    <string name="unsupported_abi_msg">OpenCode Android memerlukan prosesor ARM 64-bit (arm64-v8a). ABI terdeteksi: %1$s</string>
+
+    <!-- Voice, TTS, Reminders & Shortcuts -->
+    <string name="hud_stop_tts">Bisukan</string>
+    <string name="voice_prompt_hint">Ucapkan tugas atau permintaanmu…</string>
+    <string name="voice_unavailable">Pengenalan suara tidak terinstal di perangkat ini</string>
+    <string name="rem_channel_name">Pengingat</string>
+    <string name="rem_default_title">Pengingat OpenCode</string>
+    <string name="rem_default_body">Pengingat asisten pribadi terjadwal</string>
+    <string name="rem_action_done">Selesai</string>
+    <string name="rem_action_snooze">Tunda 10 mnt</string>
+    <string name="shortcut_voice_short">Tanya Suara</string>
+    <string name="shortcut_voice_long">Tanya OpenCode dengan Suara</string>
+    <string name="shortcut_project_short">Chat Baru</string>
+    <string name="shortcut_project_long">Sesi OpenCode Baru</string>
+
+    <!-- Service & Screen Capture -->
+    <string name="boot_starting">Memulai OpenCode…</string>
+    <string name="boot_preparing_engine">Menyiapkan runtime v2.5.1…</string>
+    <string name="boot_configuring_wrappers">Mengonfigurasi build &amp; bridge asisten…</string>
+    <string name="boot_engine_ready_setup">Siap · selesaikan setup untuk meluncurkan</string>
+    <string name="boot_starting_server">Memulai server lokal…</string>
+    <string name="boot_active">Membuka OpenCode…</string>
+    <string name="boot_active_24_7">Aktif 24/7</string>
+    <string name="boot_startup_error">Error startup: %1$s</string>
+    <string name="boot_engine_launch_failed">Gagal meluncurkan: %1$s</string>
+    <string name="boot_toolchain_error">Error setup: %1$s</string>
+    <string name="boot_install_tc">Menginstal tools (1/3)…</string>
+    <string name="boot_install_sdk">Menginstal Android SDK (2/3)…</string>
+    <string name="boot_install_gradle">Menyiapkan cache Gradle (3/3)…</string>
+    <string name="boot_verify_tc">Memverifikasi lingkungan…</string>
+    <string name="notif_running_local">Berjalan di latar belakang</string>
+    <string name="notif_running_24_7">Aktif 24/7 (WakeLock ON)</string>
+    <string name="notif_action_24_7_on">24/7: ON</string>
+    <string name="notif_action_24_7_off">24/7: OFF</string>
+    <string name="notif_action_exit">Keluar</string>
+    <string name="cap_channel_name">Tangkapan Layar</string>
+    <string name="cap_notif_text">Tangkapan layar aktif untuk pc shot</string>
+    <string name="err_open_project">Gagal membuka proyek</string>
+    <string name="install_notif_success">Aplikasi berhasil terinstal</string>
+    <string name="install_notif_failed">Instalasi gagal (%1$d)</string>
+
+    <!-- Upload file / lampiran (v5.1.0) -->
+    <string name="file_picker_title">Tambah file agar AI bisa membaca</string>
+    <string name="file_no_picker">Pemilih file tidak tersedia di perangkat ini</string>
+    <string name="files_attached_toast">%1$d file siap untuk AI — ketuk Kirim bila sudah siap</string>
+    <string name="file_import_failed_generic">Sebuah file gagal diimpor</string>
+    <string name="file_too_large">%1$s terlalu besar (maksimal 100 MB per file)</string>
+    <string name="attached_files_intro">Saya melampirkan file berikut. Baca isinya dan bantu saya berdasarkan file tersebut:</string>
+    <string name="download_saved">Tersimpan di %1$s</string>
+    <string name="download_failed">Unduhan gagal</string>
+</resources>

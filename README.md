@@ -42,6 +42,7 @@ https://github.com/user-attachments/assets/da604c9a-f8d1-4b27-89f9-4357764dd7c9
 - [Architecture Overview](#%EF%B8%8F-architecture-overview)
 - [Repository Layout](#-repository-structure)
 - [Guided Initial Setup](#-guided-initial-setup)
+- [File Upload & Attachments](#file-upload--attachments)
 - [Built-in Tooling & Bridge Commands](#%EF%B8%8F-built-in-tooling--bridge-commands)
 - [Autonomous App Development Workflow](#-autonomous-app-development-workflow)
 - [Security, Verification & Permissions](#-security--permissions)
@@ -58,7 +59,7 @@ Transform your Android smartphone or tablet into a self-contained AI software en
 [ Download opencode.apk ] ➔ [ Tap Install ] ➔ [ Allow Storage ] ➔ [ Code & Compile with AI ]
 ```
 
-1. **Download `opencode.apk`** from [GitHub Releases](https://github.com/Zar-Manah/opencode-android-apk/releases/latest) (recommended for all users — standalone signed APK, currently `v5.0.5` / 621 MB — engine `2.5.1`, Rune `2f3114d`).
+1. **Download `opencode.apk`** from [GitHub Releases](https://github.com/Zar-Manah/opencode-android-apk/releases/latest) (recommended for all users — standalone signed APK, currently `v5.1.0` — engine `2.5.1`, Rune `2f3114d`).
 2. **Install** the APK on your Android device (**Android 7.0+ / API 24+**, **64-bit `arm64-v8a`** CPU and an up-to-date Android System WebView).
 3. **Open the app** and grant **Storage access** (plus optional **Install built apps** and **Notifications**).
 4. **You're ready!** OpenCode automatically extracts its offline runtime and **OpenCode (Rune)** client, opens directly into your last conversation (or creates an initial workspace on first launch), and adapts automatically to **English** or **Spanish**. Works out of the box with free OpenCode models as well as your own provider API keys.
@@ -105,6 +106,7 @@ Existing terminal/proot workflows on Android suffer from severe friction: soft k
 - **Official OpenCode (Rune) Frontend**: Fullscreen Android WebView hosting the compiled **OpenCode (Rune)** client (`anomalyco/opencode-rune` `apps/web` served locally on `127.0.0.1:4097`) over the local `opencode v2.5.1` ARM64 engine (`127.0.0.1:4096`).
 - **Native Voice Dictation & Single Native Send/Stop Bar**: [mobile-enhancer.js](app/src/main/assets/mobile-enhancer.js) pairs with `AndroidBridge` for native Android speech recognition and suppresses automatic soft-keyboard popups so Rune's own large bottom rectangular `Send` / `Stop` button appears directly after dictating.
 - **Persistent Session Resume**: Automatically reopens your last active conversation across app restarts (`last_session_id` + `/api/session` fallback).
+- **File Upload — AI Reads Attachments (`v5.1.0`)**: Tap the paperclip button next to the mic (or Rune's attach, or share a file to OpenCode from any app) — files are copied to `/storage/emulated/0/OpenCode/.uploads/<timestamp>/` and a prompt listing their paths (plus an inline preview for small text files) is prepared in the composer so the AI reads them. See [File Upload & Attachments](#file-upload--attachments).
 - **Touch Ergonomics & Edge-to-Edge Polish**: Clean `WindowInsets.CONSUMED` handling for Android 15+ (no duplicate top/bottom padding), system clipboard support, and hardware back handling.
 
 ### 2. 🚀 Pure Native `arm64-v8a` W^X Execution (Zero PRoot Overhead)
@@ -227,6 +229,25 @@ When launching OpenCode for the first time, a streamlined setup screen presents 
    Tap **Allow** to keep the background server status notification and `24/7` toggle visible.
 
 Once **Storage access** is granted, the local server boots automatically and OpenCode creates your initial workspace (`initial-project` / `proyecto-inicial`) and opens straight into Chat.
+
+---
+
+## File Upload & Attachments
+
+> 🇮🇩 **Ringkas:** ketuk ikon 📎 di samping mikrofon → pilih file (bisa banyak sekaligus) → file disalin ke `OpenCode/.uploads/` dan prompt berisi jalurnya otomatis terisi di kotak chat → ketuk **Kirim**. AI akan membaca file tersebut. Kamu juga bisa membagikan file ke OpenCode dari aplikasi lain (mis. Galeri/Files → Bagikan → OpenCode).
+
+Three ways to attach a file so the AI can read it:
+
+1. **Paperclip button** (next to the mic in the chat bar): system file picker, multi-select, any file type.
+2. **Rune's own attach button**: unchanged in-page flow, plus a native on-disk copy under `.uploads/` (saved paths shown in a toast).
+3. **Android share sheet**: share files/images/PDFs to OpenCode from any app (`SEND` / `SEND_MULTIPLE`).
+
+How it works:
+
+- Files are copied natively (background thread) to **`/storage/emulated/0/OpenCode/.uploads/<timestamp>/`** with sanitized, collision-proof names. No extra storage permission is needed — the picker/share grants access per file (SAF).
+- A draft prompt is inserted into the Rune composer listing the absolute paths; for small text/code files (≤ 64 KB preview, 128 KB total per batch) the content is embedded inline. The draft is *not* auto-sent — review it and tap **Send** (same flow as voice dictation).
+- Binary files (PDF, DOCX, XLSX, ZIP, images, …) are referenced by path; the agent reads/extracts them with its read/bash tools before answering (`AGENTS.md` instructs: read `.uploads/...` paths first).
+- Limits: **20 files per batch, 100 MB per file, 200 MB per batch**. Too-large or unreadable files are rejected with a toast and never leave partial files behind. In-app downloads are saved to `/storage/emulated/0/OpenCode/.downloads/`.
 
 ---
 

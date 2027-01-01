@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Upload a file to GoFile (https://gofile.io) and print the download page link.
+
+Usage:
+    python3 scripts/upload-gofile.py /path/to/opencode-android-v5.1.0-arm64-v8a.apk
+
+Anonymous uploads are attempted first; set GOFILE_TOKEN in the environment to
+authenticate (GoFile account API token) when guest uploads are rejected.
+Only the Python standard library + curl (for the streaming multipart upload)
+are required. Exit code 0 and the share link on stdout on success.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+
+
+def fetch_server() -> str:
+    with urllib.request.urlopen("https://api.gofile.io/servers", timeout=60) as resp:
+        payload = json.load(resp)
+    server = ((payload.get("data") or {}).get("server") or "").strip()
+    if not server:
+        raise RuntimeError(f"GoFile /servers returned no server: {payload!r}")
+    # Normalize variants ("store1", "store1.gofile.io", "https://store1.gofile.io/").
+    server = server.rstrip("/")
+    for prefix in ("https://", "http://"):
+        if server.startswith(prefix):
+            server = server[len(prefix):]
+    if server.endswith(".gofile.io"):
+        server = server[: -len(".gofile.io")]
+    return server
+
+
+def upload(path: str, server: str) -> str:
+    url = f"https://{server}.gofile.io/contents/uploadFiles"
+    cmd = ["curl", "-sS", "--fail-with-body", "--max-time", "1800",
+           "-F", f"file=@{path}", url]
+    token = os.environ.get("GOFILE_TOKEN", "").strip()
+    if token:
+        cmd[1:1] = ["-H", f"Authorization: Bearer {token}"]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"curl upload failed (exit {proc.returncode}): {proc.stderr.strip()}")
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"GoFile upload returned non-JSON output: {proc.stdout[:500]!r}") from exc
+    data = payload.get("data") or {}
+    link = data.get("downloadPage") or data.get("directLink") or ""
+    if payload.get("status") != "ok" or not link:
+        raise RuntimeError(f"GoFile upload rejected: {json.dumps(payload)[:500]}")
+    return link
+
+
+def main(argv) -> int:
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    path = argv[1]
+    if not os.path.isfile(path):
+        print(f"error: file not found: {path}", file=sys.stderr)
+        return 2
+    try:
+        server = fetch_server()
+        link = upload(path, server)
+    except Exception as exc:  # best-effort mirror: report and exit non-zero
+        print(f"error: GoFile upload failed: {exc}", file=sys.stderr)
+        return 1
+    print(link)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

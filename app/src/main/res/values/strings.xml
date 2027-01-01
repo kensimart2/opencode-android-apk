@@ -64,4 +64,14 @@
     <string name="err_open_project">Failed to open project</string>
     <string name="install_notif_success">App installed successfully</string>
     <string name="install_notif_failed">Installation failed (%1$d)</string>
+
+    <!-- File upload / attachments (v5.1.0) -->
+    <string name="file_picker_title">Add files for AI to read</string>
+    <string name="file_no_picker">No file picker available on this device</string>
+    <string name="files_attached_toast">%1$d file(s) ready for AI — tap Send when ready</string>
+    <string name="file_import_failed_generic">A file could not be imported</string>
+    <string name="file_too_large">%1$s is too large (max 100 MB per file)</string>
+    <string name="attached_files_intro">I attached the following file(s). Please read their contents and help me based on them:</string>
+    <string name="download_saved">Saved to %1$s</string>
+    <string name="download_failed">Download failed</string>
 </resources>

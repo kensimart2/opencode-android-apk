@@ -1,4 +1,4 @@
-# OpenCode — Autonomous AI Coding Agent & Personal Assistant (Android v5.0.5 — Rune)
+# OpenCode — Autonomous AI Coding Agent & Personal Assistant (Android v5.1.0 — Rune)
 
 OpenCode (**OpenCode (Rune)** Rust/WASM client on `127.0.0.1:4097` over local `v2.5.1` ARM64 engine on `127.0.0.1:4096`) runs natively in Android user space (`arm64-v8a`) as both an autonomous **On-Device App Factory** and a **Proactive Personal Assistant** integrated cleanly into the Android system.
 
@@ -26,6 +26,12 @@ OpenCode (**OpenCode (Rune)** Rust/WASM client on `127.0.0.1:4097` over local `v
 - **Launch & Visual Verification**:
   - Launch with `pc open <package_name>` and inspect UI visually via `pc shot /storage/emulated/0/OpenCode/tmp/app.png`.
   - Inspect app logs via `pc shell "logcat -d | grep <tag>"`.
+
+## Attached Files (user uploads — read them first)
+
+- Files attached by the user (paperclip button in chat, Rune attach, or Android share sheet) are copied natively to `~/OpenCode/.uploads/<timestamp>/` and the chat draft lists their absolute paths (`/storage/emulated/0/OpenCode/.uploads/<timestamp>/<name>`). Small text files also include an inline preview in the prompt.
+- When a prompt references `.uploads/...` paths, **read those files before answering** (use the read tool; for PDF/DOCX/ZIP/images/archive content use bash tools to extract/inspect). Never claim you cannot access an attached file without trying its path first.
+- Limits enforced by the host app: max 20 files per batch, 100 MB per file, 200 MB total. Downloads made in-app land in `~/OpenCode/.downloads/`.
 
 ## File Hygiene (permanent rule)
 

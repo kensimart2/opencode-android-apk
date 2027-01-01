@@ -1,6 +1,6 @@
 {
-  "version": "5.0.5",
-  "identity": "OpenCode Android v5.0.5 (Official OpenCode Rune Rust/WASM UI + Local v2.5.1 Engine + Personal Assistant)",
+  "version": "5.1.0",
+  "identity": "OpenCode Android v5.1.0 (Official OpenCode Rune Rust/WASM UI + Local v2.5.1 Engine + Personal Assistant + File Upload)",
   "environment": {
     "platform": "Android",
     "architecture": "aarch64",
@@ -18,6 +18,7 @@
     "apk_install": "On-device APK installation via pc install using Android PackageInstaller session + InstallResultReceiver (REQUEST_INSTALL_PACKAGES) plus notification/status feedback.",
     "bridge_security": "Localhost HTTP bridge on 127.0.0.1:4399 enforces per-session X-Bridge-Token (OPENCODE_BRIDGE_TOKEN or ~/.bridge-token); OpenCode v2.5.1 server on 127.0.0.1:4096 enforces per-boot Basic auth and explicit --cors http://127.0.0.1:4097.",
     "personal_assistant": "Autonomous personal assistant executed directly when requested in chat (no extra UI chrome): native remind tool and pc remind CLI scheduling AlarmManager reminders (~/.config/opencode/reminders.json + ReminderReceiver notifications with Done/Snooze actions), AlarmClock alarms & timers, CalendarContract events, HITL dial/SMS/mail/map/share/search intents, Android TextToSpeech (pc speak), AudioManager media keys, ClipboardManager, and telemetry (pc status).",
+    "file_upload": "User attachments (paperclip button, Rune attach, or Android SEND/SEND_MULTIPLE share intents) are copied natively into ~/OpenCode/.uploads/<timestamp>/ (max 20 files, 100 MB/file, 200 MB/batch); the composer draft lists absolute paths plus an inline preview for small text files so the AI reads them via its read/bash tools. In-app downloads land in ~/OpenCode/.downloads/.",
     "screen_capture": "pc shot captures the device display via persistent official Android MediaProjection.",
     "denies": "opencode.jsonc enforces bash denies protecting / and dangerous system commands while allowing safe development & assistant workflows.",
     "maintenance": "sh ~/bin/opencode-maintenance [days] [vacuum]: WAL checkpoint safe while open; rotation and VACUUM only while closed.",
@@ -37,6 +38,7 @@
     "native_remind_tool_and_pc_cli",
     "native_alarms_timers_calendar",
     "voice_input_and_tts",
+    "file_upload_attachments_read_by_ai",
     "media_and_clipboard_control"
   ],
   "projects": {}

@@ -2,6 +2,23 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.1.0] - 2027-01-01
+
+### Added
+- **File Upload — AI Can Read Attachments**: New paperclip button next to the voice button in the chat bar (`mobile-enhancer.js` + `AndroidBridge.pickFiles()`). Picked files are copied natively into `~/OpenCode/.uploads/<timestamp>/` (max 20 files per batch, 100 MB per file, 200 MB total, traversal-safe filenames, collision-proof names) and a draft prompt listing their absolute paths is inserted into the Rune composer, with an inline text preview for small text/code files. The AI then reads the files via its read/bash tools; binary formats (PDF, DOCX, ZIP, images) are referenced by path for extraction/inspection.
+- **Share-Sheet Intake**: `ACTION_SEND` / `ACTION_SEND_MULTIPLE` with `*/*` now imports shared files the same way (previously only `text/plain` was handled and shared files were silently dropped).
+- **Indonesian (Bahasa Indonesia) Strings**: Added `values-in` resources for the new file-upload UI (existing strings fall back to English on `id` devices).
+- **Release Workflow**: New `.github/workflows/build-apk.yml` (manual dispatch) builds the full standalone APK, verifies the version with `aapt`, publishes a GitHub Release, and best-effort mirrors the APK to GoFile via `scripts/upload-gofile.py`.
+
+### Fixed
+- **WebView File Chooser Bugs**: URI grants are now taken as persistable, the callback is cleared before delivery (re-entrancy safe), a pending callback is released in `onDestroy` (previously Rune hung forever if the activity was recreated mid-pick), and the picker's accept types / multiple mode from `FileChooserParams` are honored instead of always forcing `*/*`.
+- **On-Disk Copy for Rune Attachments**: Files picked through Rune's own attach button are now also copied into `.uploads/` with a toast showing the saved paths, so the AI can read them by path even if the in-page attachment was not consumed by the model.
+- **Downloads**: Loopback engine downloads are fetched natively with Basic auth into `~/OpenCode/.downloads/` (external `ACTION_VIEW` previously failed with 401), and `blob:` downloads from the client are saved via a bounded (25 MB) bridge instead of silently failing.
+- **Duplicate Prompt Delivery**: Attachment delivery is guarded (`deliveringFiles`) so repeated page-finished injections cannot insert the same attachment prompt twice.
+
+### Changed
+- Version bump `5.0.5` (`225`) → `5.1.0` (`226`). Bundled engine/toolchain assets are unchanged (`scripts/fetch-assets.sh v5.0.5`); `AGENTS.md` / memory seed document the `.uploads/` read-first rule.
+
 ## [5.0.5] - 2026-12-15
 
 ### Added

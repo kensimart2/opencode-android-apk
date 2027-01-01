@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-and-lint:
@@ -44,7 +45,22 @@ jobs:
         run: chmod +x gradlew
 
       - name: Compile Java sources and run Android Lint
-        run: ./gradlew :app:compileReleaseJavaWithJavac :app:lintRelease --no-daemon
+        run: |
+          set +e
+          ./gradlew :app:compileReleaseJavaWithJavac :app:lintRelease --no-daemon 2>&1 | tee gradle-build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "--- failure diagnostics (also emitted as annotations) ---"
+            grep -E "error:|\.java:[0-9]+:|FAILED|Execution failed|Lint found|What went wrong" gradle-build.log | head -n 40 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            if [ -f app/build/reports/lint-results-release.txt ]; then
+              grep ": Error:" app/build/reports/lint-results-release.txt | head -n 60 | while IFS= read -r line; do
+                echo "::error::lint: ${line}"
+              done
+            fi
+            exit "$STATUS"
+          fi
 
       - name: Hygiene check (no secrets, local paths, or non-lib ELFs)
         run: |
