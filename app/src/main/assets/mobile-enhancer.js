@@ -295,8 +295,9 @@
     return null;
   }
 
-  // Dock the pill just below the composer's right corner, following it when
-  // the soft keyboard or visual viewport moves the composer. Style writes
+  // Dock the pill just ABOVE the composer's top-right corner (fully outside
+  // the composer box, so it never covers the placeholder/text), following it
+  // when the soft keyboard or visual viewport moves the composer. Style writes
   // only happen when the target moved by more than 2px (no layout thrash),
   // and the pill also flips to a light variant when Rune uses a light theme.
   function positionVoiceBar(bar, anchorEl) {
@@ -311,7 +312,7 @@
     var maxRight = Math.max(10, Math.round(vw * 0.45));
     if (right < 10) right = 10;
     if (right > maxRight) right = maxRight;
-    var bottom = Math.round(vh - r.bottom + 10);
+    var bottom = Math.round(vh - r.top + 10);
     var maxBottom = Math.max(96, Math.round(vh * 0.5));
     if (bottom < 64) bottom = 64;
     if (bottom > maxBottom) bottom = maxBottom;

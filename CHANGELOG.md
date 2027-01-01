@@ -2,6 +2,14 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.3.1] - 2027-01-01
+
+### Fixed
+- **Attach/mic pill overlapped the composer**: the v5.2.0 corner-docking placed the pill's bottom edge below the textbox bottom, so the 48dp pill body sat on top of the composer's corner and covered the placeholder text (visible in user screenshots). The pill now docks fully *above* the composer's top-right corner (`vh - rect.top + 10`), still following keyboard/viewport moves and staying clear of the box.
+
+### Changed (version)
+- Version bump `5.3.0` (`229`) → `5.3.1` (`230`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes.
+
 ## [5.3.0] - 2027-01-01
 
 ### Changed (rebrand)
