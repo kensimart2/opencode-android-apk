@@ -1,0 +1,89 @@
+name: Build CPNK Rune Web
+
+# Builds the CPNK-themed Rune web client (wasm32) from the pinned upstream
+# commit + patches/rune-cpnk-theme.patch and uploads rune-web.tar.gz as the
+# `rune-web-cpnk` artifact. Called by build-apk.yml for releases; also runs
+# on PRs that touch the patch/build script so breakage is caught early.
+
+on:
+  workflow_call:
+    inputs:
+      upstream_sha:
+        type: string
+        default: "2f3114d433a17e55a5221431f8d2b3cc1d746713"
+  workflow_dispatch:
+    inputs:
+      upstream_sha:
+        type: string
+        description: "Upstream opencode-rune commit to build"
+        default: "2f3114d433a17e55a5221431f8d2b3cc1d746713"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/build-rune.yml"
+      - ".github/workflows/build-apk.yml"
+      - "scripts/build-cpnk-rune.sh"
+      - "patches/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-rune:
+    name: Build CPNK Rune web (wasm32)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.99.1 + wasm32 target
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.99.1 --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+          cargo --version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Rust registry + build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rune-upstream/target
+          key: rune-wasm-${{ inputs.upstream_sha }}-${{ hashFiles('patches/rune-cpnk-theme.patch', 'scripts/build-cpnk-rune.sh') }}
+          restore-keys: |
+            rune-wasm-${{ inputs.upstream_sha }}-
+
+      - name: Build CPNK Rune web
+        env:
+          RUNE_UPSTREAM_SHA: ${{ inputs.upstream_sha }}
+        run: |
+          set +e
+          ./scripts/build-cpnk-rune.sh 2>&1 | tee rune-build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "--- rune build failure diagnostics (also emitted as annotations) ---"
+            grep -E "^error(\[|:)|error:|FAILED|panicked|Error:" rune-build.log | head -n 50 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$STATUS"
+          fi
+          ls -lh rune-web-cpnk.tar.gz
+          tar -tzf rune-web-cpnk.tar.gz | head -n 30
+
+      - name: Upload Rune web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rune-web-cpnk
+          path: rune-web-cpnk.tar.gz
+          if-no-files-found: error
+          retention-days: 7
