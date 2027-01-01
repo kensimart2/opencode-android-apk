@@ -3,7 +3,14 @@
   window._ocRuneBridgeInstalled = true;
 
   var hideSuppressUntilMs = 0;
-  var missingBoxStreak = 0;
+  var lastBoxSeenMs = Date.now();
+  var lastHref = '';
+  var cachedStopBtn = null;
+  var cachedSendBtn = null;
+  var visRafPending = false;
+  var lastVisCheckMs = 0;
+  var visObserver = null;
+  var tipDismissAttempted = false;
   var lastMicTapMs = 0;
   var lastAttachTapMs = 0;
   var fileToastTimer = null;
@@ -23,6 +30,9 @@
 
   function reportCurrentSession() {
     try {
+      var href = location.href || '';
+      if (href === lastHref) return;
+      lastHref = href;
       var sid = new URLSearchParams(location.search).get('session') || '';
       if (!sid) {
         var m = location.pathname.match(/\/session\/([^\/?#]+)/);
@@ -70,6 +80,10 @@
     return !!(el.closest && el.closest('#oc-rune-voice-bar'));
   }
 
+  function buttonTextOf(btn) {
+    return (btn.innerText || btn.getAttribute('aria-label') || '').trim().toLowerCase();
+  }
+
   function findRuneButtonByText(candidates) {
     var btns = document.querySelectorAll('button, [role="button"]');
     for (var i = 0; i < btns.length; i++) {
@@ -77,12 +91,27 @@
       if (isOwnOverlayEl(btn)) continue;
       var r = btn.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) continue;
-      var t = (btn.innerText || btn.getAttribute('aria-label') || '').trim().toLowerCase();
+      var t = buttonTextOf(btn);
       for (var k = 0; k < candidates.length; k++) {
         if (t === candidates[k]) return btn;
       }
     }
     return null;
+  }
+
+  // Visibility checks run on DOM mutations: reuse the last Send/Stop element
+  // (validated with one rect read) instead of scanning every button each time.
+  function findFooterButtonCached(candidates, isStop) {
+    var cached = isStop ? cachedStopBtn : cachedSendBtn;
+    if (cached && cached.isConnected && !isOwnOverlayEl(cached)) {
+      var r = cached.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && candidates.indexOf(buttonTextOf(cached)) !== -1) {
+        return cached;
+      }
+    }
+    var found = findRuneButtonByText(candidates);
+    if (isStop) cachedStopBtn = found; else cachedSendBtn = found;
+    return found;
   }
 
   window._ocFindPromptBox = function () {
@@ -125,12 +154,12 @@
     var st = document.createElement('style');
     st.id = 'oc-rune-voice-css';
     st.textContent =
-      '#oc-rune-voice-bar{position:fixed;right:18px;bottom:56px;z-index:9999;display:flex;align-items:center;gap:6px;pointer-events:auto;touch-action:manipulation;}' +
-      '#oc-rune-mic{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:rgba(36,36,36,0.92);border:1px solid rgba(255,255,255,0.14);color:#ededed;box-shadow:0 2px 10px rgba(0,0,0,0.45);}' +
-      '#oc-rune-mic:active{background:rgba(60,60,60,0.95);transform:scale(0.95);}' +
-      '#oc-rune-attach{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:rgba(36,36,36,0.92);border:1px solid rgba(255,255,255,0.14);color:#ededed;box-shadow:0 2px 10px rgba(0,0,0,0.45);}' +
-      '#oc-rune-attach:active{background:rgba(60,60,60,0.95);transform:scale(0.95);}' +
-      '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:104px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
+      '#oc-rune-voice-bar{position:fixed;right:14px;bottom:72px;z-index:9999;display:flex;align-items:center;gap:2px;padding:4px;pointer-events:auto;touch-action:manipulation;background:rgba(24,24,24,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.45);}' +
+      '#oc-rune-mic{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
+      '#oc-rune-mic:active{background:rgba(70,70,70,0.95);transform:scale(0.95);}' +
+      '#oc-rune-attach{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity 120ms,transform 100ms;background:transparent;border:none;color:#ededed;}' +
+      '#oc-rune-attach:active{background:rgba(70,70,70,0.95);transform:scale(0.95);}' +
+      '#oc-file-toast{position:fixed;left:14px;right:14px;bottom:132px;z-index:10000;display:none;background:rgba(24,24,24,0.97);border:1px solid rgba(255,255,255,0.16);color:#f5f5f5;padding:10px 12px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-all;box-shadow:0 4px 18px rgba(0,0,0,0.55);}';
     parent.appendChild(st);
   }
 
@@ -238,32 +267,110 @@
   }
 
   function updateVoiceBarVisibility() {
+    if (document.hidden) return;
     reportCurrentSession();
     var bar = ensureVoiceBar();
     if (!bar) return;
 
+    var now = Date.now();
     var modalOpen = hasOpenModal();
     var tbEl = document.querySelector('[role="textbox"][aria-label]');
     var taFocusedEl = document.querySelector('textarea[aria-label="Prompt"]');
     var hasBoxNow = !!(tbEl || taFocusedEl);
     if (hasBoxNow) {
-      missingBoxStreak = 0;
-    } else {
-      missingBoxStreak++;
+      lastBoxSeenMs = now;
     }
+    // Time-based grace (was: 2 missed 250 ms polls) — event-driven checks
+    // no longer arrive at a fixed cadence, so count-based logic is invalid.
+    var composerGone = !hasBoxNow && (now - lastBoxSeenMs > 800);
 
-    var runeStopBtn = findRuneButtonByText(['stop', 'detener']);
-    var runeSendBtn = findRuneButtonByText(['send', 'enviar']);
+    var runeStopBtn = findFooterButtonCached(['stop', 'detener'], true);
+    var runeSendBtn = findFooterButtonCached(['send', 'enviar'], false);
     var nativeFooterActive = !!(runeStopBtn || runeSendBtn);
-    var suppressTransient = Date.now() < hideSuppressUntilMs;
-    var composerGone = missingBoxStreak >= 2;
-    var shouldShowBar = !modalOpen && !composerGone && !nativeFooterActive && (!suppressTransient || !nativeFooterActive);
+    var shouldShowBar = !modalOpen && !composerGone && !nativeFooterActive;
     if (!document.querySelector('canvas')) shouldShowBar = false;
 
     if (lastBarVisible !== shouldShowBar) {
       lastBarVisible = shouldShowBar;
       bar.style.display = shouldShowBar ? 'flex' : 'none';
     }
+  }
+
+  // Anti-lag scheduling: checks are driven by DOM mutations (coalesced via
+  // rAF + a 150 ms floor) instead of a permanent 250 ms polling interval
+  // that scanned every button and forced layout 4x/second, even when idle.
+  function scheduleVisibilityCheck() {
+    if (visRafPending || document.hidden) return;
+    visRafPending = true;
+    requestAnimationFrame(function () {
+      visRafPending = false;
+      if (document.hidden) return;
+      var now = Date.now();
+      if (now - lastVisCheckMs < 150) {
+        setTimeout(scheduleVisibilityCheck, 160);
+        return;
+      }
+      lastVisCheckMs = now;
+      updateVoiceBarVisibility();
+    });
+  }
+
+  function installVisibilityObserver() {
+    if (visObserver || !document.body || typeof MutationObserver !== 'function') return;
+    try {
+      visObserver = new MutationObserver(scheduleVisibilityCheck);
+      visObserver.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'aria-label', 'aria-hidden']
+      });
+    } catch (e) {}
+  }
+
+  // Home screen tidy: the "Connect to 75+ providers…" tip row is canvas UI
+  // with an accessibility mirror. Tap its dismiss (×) mirror button once
+  // (Rune then hides the tip for 30 days). Heuristic is deliberately strict:
+  // a small button on the same row, to the right of the tip row, no modal open.
+  function maybeDismissProviderTip() {
+    if (tipDismissAttempted) return;
+    tipDismissAttempted = true;
+    try {
+      if (document.hidden || hasOpenModal()) return;
+      var btns = document.querySelectorAll('button, [role="button"]');
+      var tip = null;
+      for (var i = 0; i < btns.length; i++) {
+        if (isOwnOverlayEl(btns[i])) continue;
+        var lab = (btns[i].getAttribute('aria-label') || btns[i].innerText || '');
+        if (lab.indexOf('75+') === -1) continue;
+        var r = btns[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) { tip = { el: btns[i], r: r }; break; }
+      }
+      if (!tip) return;
+      var cy = tip.r.top + tip.r.height / 2;
+      var tipCx = tip.r.left + tip.r.width / 2;
+      var best = null;
+      var bestDx = Infinity;
+      for (var j = 0; j < btns.length; j++) {
+        if (btns[j] === tip.el || isOwnOverlayEl(btns[j])) continue;
+        var b = btns[j].getBoundingClientRect();
+        if (b.width <= 0 || b.height <= 0 || b.width > 44 || b.height > 44) continue;
+        var by = b.top + b.height / 2;
+        var bx = b.left + b.width / 2;
+        var dx = bx - tipCx;
+        if (Math.abs(by - cy) <= 16 && dx > 0 && dx < bestDx) {
+          bestDx = dx;
+          best = { el: btns[j], x: bx, y: by };
+        }
+      }
+      if (!best) return;
+      if (window.AndroidBridge && window.AndroidBridge.tapCanvasCss) {
+        window.AndroidBridge.tapCanvasCss(best.x, best.y);
+      } else if (best.el.click) {
+        best.el.click();
+      }
+    } catch (e) {}
   }
 
   function submitViaNativeButton(attempt) {
@@ -441,7 +548,21 @@
     } catch (e) {}
   };
 
-  setInterval(updateVoiceBarVisibility, 250);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) scheduleVisibilityCheck();
+  });
+  window.addEventListener('focus', scheduleVisibilityCheck);
+  document.addEventListener('pointerdown', scheduleVisibilityCheck, { passive: true });
+  document.addEventListener('touchstart', scheduleVisibilityCheck, { passive: true });
+
   ensureVoiceBar();
+  installVisibilityObserver();
+  scheduleVisibilityCheck();
+  // Canvas/composer may mount after first paint; retry observer install once.
+  setTimeout(function () {
+    installVisibilityObserver();
+    scheduleVisibilityCheck();
+  }, 600);
+  setTimeout(maybeDismissProviderTip, 1500);
   reportCurrentSession();
 })();
