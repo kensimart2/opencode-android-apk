@@ -2,6 +2,14 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.4.0] - 2027-01-01
+
+### Added
+- **CPNK-themed chat (Rune rebuilt from source)**: release builds now compile the Rune web client (wasm32) in CI from the pinned upstream commit (`2f3114d433a1`) with `patches/rune-cpnk-theme.patch` applied, via the reusable `build-rune.yml` workflow + `scripts/build-cpnk-rune.sh` (a faithful bash translation of upstream `scripts/web.ps1`: same cargo profile/rustflags, wasm-bindgen, Binaryen `-Oz` pass, mermaid/spell guest modules, staging copies, node packaging steps, Brotli sidecars). The patch recolors the default dark theme to the CPNK brand — navy backgrounds (`#0B0D17` base, `#151829`/`#1D2138`/`#262C4A` layers), lavender-white text (`#F2F4FF`/`#9AA3C7`/`#77809F`), and amber accents (`#FFB224`) for focus rings, selection, and interactive icons — and renames the default theme entry to **CPNK**. Layout/behavior/code syntax colors are untouched. During the swap, files that exist only in the Zar-Manah bundle (e.g. `android-boot.js`, incl. its `<script>` tag transplant into `index.html`) are preserved, and the swap aborts unless the built `themes.json` carries the CPNK theme. Cargo registry + `target/` are cached between runs.
+
+### Changed (version)
+- Version bump `5.3.1` (`230`) → `5.4.0` (`231`) including matching release-workflow artifact/tag names. Bundled engine/toolchain assets unchanged (only `rune-web.tar.gz` is now built in-workflow instead of taken from the v5.0.5 bundle).
+
 ## [5.3.1] - 2027-01-01
 
 ### Fixed

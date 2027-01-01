@@ -17,14 +17,21 @@ on:
       release_tag:
         description: "Release tag to create/update"
         type: string
-        default: "v5.3.1"
+        default: "v5.4.0"
 
 permissions:
   contents: write
 
 jobs:
+  build-rune:
+    name: Build CPNK Rune web
+    uses: ./.github/workflows/build-rune.yml
+    permissions:
+      contents: read
+
   build:
     name: Build standalone APK
+    needs: build-rune
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -52,6 +59,60 @@ jobs:
       - name: Fetch large pre-bundled assets (v5.0.5 bundle)
         run: ./scripts/fetch-assets.sh v5.0.5
 
+      - name: Download CPNK Rune web artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rune-web-cpnk
+          path: cpnk-rune-out
+
+      - name: Swap in CPNK-themed Rune web (preserve Android-only files)
+        run: |
+          set -euo pipefail
+          rm -rf cpnk-rune && mkdir -p cpnk-rune
+          tar -xzf cpnk-rune-out/rune-web-cpnk.tar.gz -C cpnk-rune
+          test -f cpnk-rune/index.html
+          test -f cpnk-rune/app_bg.wasm
+          if grep -q '"name": "CPNK"' cpnk-rune/themes.json; then
+            echo "CPNK theme verified in built themes.json"
+          else
+            echo "::error::CPNK theme not found in built themes.json — refusing to swap"
+            exit 1
+          fi
+          ORIG_DIR="$(mktemp -d)"
+          tar -xzf app/src/main/assets/rune-web.tar.gz -C "$ORIG_DIR"
+          # Preserve files that only exist in the Zar-Manah bundle (e.g. android-boot.js)
+          (cd "$ORIG_DIR" && find . -type f -print0) | while IFS= read -r -d '' f; do
+            if [ ! -e "cpnk-rune/$f" ]; then
+              mkdir -p "cpnk-rune/$(dirname "$f")"
+              cp "$ORIG_DIR/$f" "cpnk-rune/$f"
+              echo "preserved from original bundle: $f"
+            fi
+          done
+          # Transplant the android-boot.js <script> tag into our index.html if Zar-Manah has one
+          ORIG_DIR="$ORIG_DIR" python3 - <<'PY'
+          import os, pathlib
+          orig = pathlib.Path(os.environ["ORIG_DIR"]) / "index.html"
+          ours = pathlib.Path("cpnk-rune/index.html")
+          if orig.exists() and ours.exists():
+              o = orig.read_text(errors="ignore")
+              n = ours.read_text()
+              tags = [l.strip() for l in o.splitlines() if "android-boot.js" in l and "<script" in l]
+              if tags and "android-boot.js" not in n:
+                  lines = n.split("\n")
+                  for i, l in enumerate(lines):
+                      if 'src="boot.js"' in l:
+                          lines.insert(i, "    " + tags[0])
+                          ours.write_text("\n".join(lines))
+                          print("transplanted android-boot script tag:", tags[0])
+                          break
+                  else:
+                      print("WARNING: no boot.js script line found for transplant")
+              elif tags:
+                  print("android-boot.js already referenced in our index.html")
+          PY
+          tar -czf app/src/main/assets/rune-web.tar.gz -C cpnk-rune .
+          ls -lh app/src/main/assets/rune-web.tar.gz
+
       - name: Build release APK
         run: |
           chmod +x gradlew
@@ -62,12 +123,12 @@ jobs:
         run: |
           set -euo pipefail
           SRC=$(ls app/build/outputs/apk/release/*-release-arm64-v8a.apk | head -n 1)
-          DEST="cpnk-android-v5.3.1-arm64-v8a.apk"
+          DEST="cpnk-android-v5.4.0-arm64-v8a.apk"
           cp "$SRC" "$DEST"
           ls -lh "$DEST"
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEST" | head -n 5)
           echo "$BADGING"
-          echo "$BADGING" | grep -q "versionName='5.3.1'"
+          echo "$BADGING" | grep -q "versionName='5.4.0'"
           echo "$BADGING" | grep -q "package: name='com.zarmanah.opencode'"
           sha256sum "$DEST" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -76,7 +137,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cpnk-android-v5.3.1
+          name: cpnk-android-v5.4.0
           path: |
             ${{ steps.apk.outputs.path }}
             SHA256SUMS.txt
@@ -100,25 +161,24 @@ jobs:
       - name: Write release notes
         run: |
           cat > release-notes.md <<'EOF'
-          ## CPNK APK for Android v5.3.1 (Unofficial)
+          ## CPNK APK for Android v5.4.0 (Unofficial)
 
           Standalone APK (`arm64-v8a`, Android 7.0+ / API 24+, **no root required**): OpenCode (Rune) client + local `v2.5.1` engine, JDK 21 + Android SDK 35 + Gradle on-device.
 
-          ### What's new in v5.3.1
+          ### What's new in v5.4.0
 
-          - **The attach/mic pill no longer overlaps the chat box:** it now floats fully above the composer's top-right corner instead of sitting on the corner covering the placeholder text.
-          - **"Where did the CPNK rebrand go?"** Inside the chat you'll still see Rune's own interface — that part is upstream and unchanged by design. CPNK branding lives on the surfaces this app owns: the launcher icon name, the setup and splash screens, notifications, and the share sheet. The redesigned setup screen appears on first install; updating in place skips it because setup is already done.
-          - Everything from v5.3.0 carries over: uploads attach as real files, the update dialog's **Join our Discord** button, the daily update checker, WebView crash recovery, and the anti-lag enhancer.
+          - **The chat itself is themed CPNK now:** release builds compile the Rune web client (WASM) from the pinned upstream commit with our theme patch applied — deep navy backgrounds (#0B0D17), raised navy panels, lavender-white text, and amber (#FFB224) accents for selections, focus rings, and interactive icons. The theme picker's default theme is renamed to **CPNK**. Layout and behavior are unchanged; only the colors of the chat surface are ours now. (Zar-Manah's Android-only files such as `android-boot.js` are preserved from the original bundle during the swap.)
+          - Carried over from v5.3.1: the attach/mic pill floats above the composer instead of overlapping it; uploads attach as real files; the update dialog has a one-tap **Join our Discord** button; WebView crash recovery and the daily update checker remain.
 
           🇮🇩 *Cara pakai upload:* ketuk ikon 📎 di samping mikrofon → pilih file → ketuk **Kirim**. AI akan membaca file tersebut.
 
           ### Install
 
-          1. Download `cpnk-android-v5.3.1-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
+          1. Download `cpnk-android-v5.4.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
           2. Allow installation from your browser/files app, then tap the APK to install.
           3. Open CPNK and grant **Storage access** on the setup screen (tap **Skip** for the optional steps). Done — the local engine starts automatically.
 
-          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.3.1-arm64-v8a.apk`).
+          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.4.0-arm64-v8a.apk`).
 
           > **Signing note:** this CI build uses the standard Android debug-key fallback (no release keystore is configured in this repository). If you previously installed a differently-signed build, uninstall it first. See `SECURITY.md`.
           EOF
@@ -135,7 +195,7 @@ jobs:
           APK: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
-          TITLE="CPNK APK for Android v5.3.1 (Unofficial)"
+          TITLE="CPNK APK for Android v5.4.0 (Unofficial)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
@@ -149,7 +209,7 @@ jobs:
         run: |
           APK_NAME="${{ steps.apk.outputs.path }}"
           {
-            echo "### CPNK Android v5.3.1"
+            echo "### CPNK Android v5.4.0"
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$(cut -d' ' -f1 SHA256SUMS.txt 2>/dev/null || echo '?')\`"
             echo "- GoFile: ${{ steps.gofile.outputs.link }}"
