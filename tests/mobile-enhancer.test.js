@@ -232,6 +232,14 @@ function expectedPos() {
   assert.ok(taps.some(([x, y]) => x === 332 && y === 612),
     'provider tip dismiss tapped, got ' + JSON.stringify(taps));
 
+  // v5.6.1: the provider tip reappearing on a new session is re-dismissed
+  // (session-change hook forces a fresh attempt; the old one-shot gave up).
+  const tapsBefore = taps.length;
+  w.history.pushState({}, '', '/?session=session-baru');
+  w.document.body.appendChild(tip);
+  await sleep(1800);
+  assert.ok(taps.length > tapsBefore, 'provider tip re-dismissed after session change, taps=' + JSON.stringify(taps));
+
   console.log('mobile-enhancer: all tests passed');
   process.exit(0);
 })().catch((e) => {

@@ -2,6 +2,15 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.6.1] - 2027-01-01
+
+### Fixed
+- **Rune wordmark flash on every New Session press**: the big "opencode" splash is Rune's own empty-session art, painted before our overlay can react (MutationObserver → rAF → 150 ms floor → 400 ms content cache). Mitigations in `mobile-enhancer.js`: a session-id change now sets `forceVisCheck` to bypass the 150 ms floor so the panel + wordmark-masking run on the very next frame, and the home panel gradient stays near-opaque down to 55% of the panel (`.92` alpha, fading only after 78%) in both themes so letter bottoms beside the composer are masked too.
+- **"Connect to 75+ providers…" tip banner reappearing in every new chat**: `maybeDismissProviderTip` was one-shot (`tipDismissAttempted`) — if the banner wasn't mounted at the 1.5 s boot attempt it never retried. It is now a throttled retry (max one attempt per 5 s from the visibility check, plus a forced attempt 700 ms after every session change) until Rune's dismiss tap lands and hides the tip for 30 days. jsdom regression: tip re-dismissed after a session change (`session=session-baru` pushState).
+
+### Changed (version)
+- Version bump `5.6.0` (`234`) → `5.6.1` (`235`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes; the Rune WASM build is unchanged from v5.6.0 (cache-warm). The GitHub Pages site from PR #15 is unaffected (still awaiting the one-time Settings → Pages activation by the repo owner).
+
 ## [5.6.0] - 2027-01-01
 
 ### Changed (full revamp of the empty-chat home overlay, from the user's v5.5.1 screenshot)
