@@ -87,6 +87,10 @@ jobs:
         id: gofile
         if: ${{ inputs.upload_gofile }}
         continue-on-error: true
+        env:
+          # Optional: repo secret GOFILE_TOKEN (GoFile account API token).
+          # Without it, guest upload is attempted and may be rejected (401).
+          GOFILE_TOKEN: ${{ secrets.GOFILE_TOKEN }}
         run: |
           set -o pipefail
           LINK=$(python3 scripts/upload-gofile.py "${{ steps.apk.outputs.path }}" | tee gofile-link.txt)

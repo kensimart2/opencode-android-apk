@@ -42,7 +42,8 @@ def upload(path: str, server: str) -> str:
         cmd[1:1] = ["-H", f"Authorization: Bearer {token}"]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise RuntimeError(f"curl upload failed (exit {proc.returncode}): {proc.stderr.strip()}")
+        detail = (proc.stderr.strip() or proc.stdout.strip())[:500]
+        raise RuntimeError(f"curl upload failed (exit {proc.returncode}): {detail}")
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
@@ -67,6 +68,9 @@ def main(argv) -> int:
         link = upload(path, server)
     except Exception as exc:  # best-effort mirror: report and exit non-zero
         print(f"error: GoFile upload failed: {exc}", file=sys.stderr)
+        if os.environ.get("GITHUB_ACTIONS"):
+            # Surface the API error as a workflow annotation (visible without raw logs).
+            print(f"::error::GoFile upload failed: {exc}", file=sys.stderr)
         return 1
     print(link)
     return 0
