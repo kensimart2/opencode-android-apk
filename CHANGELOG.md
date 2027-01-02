@@ -2,6 +2,25 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.7.0] - 2027-01-02
+
+### Changed
+- **White background by default.** The CPNK build now resolves Rune's `System`
+  colour scheme to Light at source level (new `patches/rune-cpnk-light-default.patch`
+  on `Scheme::color_scheme`, so the saved-settings default `System` paints the
+  light CPNK palette with a white chat background instead of following the phone
+  into dark). An explicit Dark picked in Rune's Appearance settings still wins.
+  The native `Theme.OpenCode` window/status/navigation background also flips
+  `#080808` -> white so the chrome around WebView matches.
+- **Home greeting moved to the bottom stack.** The `#oc-cpnk-home` panel is now
+  bottom-anchored (`justify-content:flex-end`): greeting + suggestion chips sit
+  as one group directly above the composer instead of the greeting floating
+  pinned under the header (read as a rendering bug against the mid-screen
+  composer). Site preview mock mirrors both changes and opens in the light scheme.
+
+### Added
+- `patches/rune-cpnk-light-default.patch` (upstream `2f3114d4`, `features/settings/src/types.rs`).
+
 ## [5.6.3] - 2027-01-01
 
 ### Fixed (full-app bug sweep)
