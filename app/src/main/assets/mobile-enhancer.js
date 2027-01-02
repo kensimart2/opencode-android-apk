@@ -182,7 +182,7 @@
       '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
-            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;background:linear-gradient(180deg,rgba(7,8,15,.94) 0%,rgba(7,8,15,.92) 55%,rgba(7,8,15,.55) 78%,rgba(7,8,15,0) 100%);}' +
+            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;}' +
       '.oc-home-top{flex:0 0 auto;}' +
       '.oc-home-brandrow{display:flex;align-items:center;gap:12px;}' +
       '.oc-home-logo{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB224,#D98E04);box-shadow:0 4px 14px rgba(217,142,4,.35);}' +
@@ -195,7 +195,6 @@
       '.oc-chip .ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.14);color:#FFB224;}' +
       '.oc-chip-label{flex:1 1 auto;}' +
       '.oc-chip-arrow{display:inline-flex;flex:0 0 auto;color:#9AA3C7;}' +
-      '#oc-cpnk-home.oc-light{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.93) 55%,rgba(255,255,255,.55) 78%,rgba(255,255,255,0) 100%);}' +
       '#oc-cpnk-home.oc-light .oc-home-greet{color:#141414;text-shadow:none;}' +
       '#oc-cpnk-home.oc-light .oc-home-greet .brand{color:#B97A0A;}' +
       '#oc-cpnk-home.oc-light .oc-home-sub{color:#5A5A5A;}' +
@@ -308,9 +307,11 @@
     if (conn && getComputedStyle(conn).display !== 'none') return true;
     var stay = document.querySelector('#stay');
     if (stay && getComputedStyle(stay).display === 'block') return true;
-    var dlg = document.querySelector('[role="dialog"], [role="menu"], [data-slot="dialog-content"]');
-    if (dlg) {
-      var dr = dlg.getBoundingClientRect();
+    // Any visible dialog/menu counts (audit fix: the first match could be a
+    // hidden element while a later one was actually open).
+    var dlgs = document.querySelectorAll('[role="dialog"], [role="menu"], [data-slot="dialog-content"]');
+    for (var di = 0; di < dlgs.length; di++) {
+      var dr = dlgs[di].getBoundingClientRect();
       if (dr.width > 0 && dr.height > 0) return true;
     }
     return false;
@@ -388,9 +389,11 @@
   // cap, a placeholder-aware composer-text check, and Rune's empty-state
   // "opencode" wordmark as a positive empty-chat signal. All scans are
   // cached for 400 ms to stay anti-lag friendly.
-  // Layout (v5.6.0 revamp): full-height panel below the header — greeting
-  // pinned at the top, chip stack anchored just above the composer, and a
-  // gradient backdrop masking Rune's empty-state wordmark behind the panel.
+  // Layout (v5.6.0 revamp, background flattened in v5.6.3): full-height
+  // transparent panel below the header — greeting pinned at the top, chip
+  // stack anchored just above the composer. No backdrop tint: the chat
+  // background is Rune's own, uniform like the reference apps (the wordmark
+  // the gradient used to mask was removed from Rune source in v5.6.2).
   var HOME_CHIPS = [
     { label: 'Build me an app',
       icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
@@ -796,7 +799,31 @@
       try { pBox.click(); } catch (e) {}
     }
     var curTa = window._ocFindPromptBox();
-    if (!curTa) return false;
+    if (!curTa) {
+      // Fallback for composer builds without a textarea (contenteditable
+      // textbox): insert there directly so chips/attachments never no-op.
+      var tb = document.querySelector('[role="textbox"][aria-label]');
+      if (!tb) return false;
+      try { tb.focus(); } catch (e) {}
+      var base = promptHasText(tb) ? (tb.innerText != null ? tb.innerText : (tb.textContent || '')) : '';
+      if (!base.trim()) {
+        try { tb.textContent = ''; } catch (e) {}
+        base = '';
+      }
+      var chunkTb = base && !/\s$/.test(base) ? (' ' + text) : text;
+      var okTb = false;
+      try { okTb = document.execCommand('insertText', false, chunkTb); } catch (e) {}
+      if (!okTb) {
+        tb.appendChild(document.createTextNode(chunkTb));
+        tb.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: chunkTb }));
+      }
+      if (autoSubmit) {
+        setTimeout(function () { submitViaNativeButton(0); }, 80);
+      } else {
+        setTimeout(updateVoiceBarVisibility, 80);
+      }
+      return true;
+    }
     try { curTa.focus(); } catch (e) {}
     var prev = curTa.value || '';
     var chunk = prev && !/\s$/.test(prev) ? (' ' + text) : text;

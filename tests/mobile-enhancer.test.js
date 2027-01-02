@@ -240,6 +240,40 @@ function expectedPos() {
   await sleep(1800);
   assert.ok(taps.length > tapsBefore, 'provider tip re-dismissed after session change, taps=' + JSON.stringify(taps));
 
+  // v5.6.3 audit: a hidden dialog earlier in the DOM must not mask a
+  // visible one later; any visible dialog suppresses the pill.
+  const dlgHidden = w.document.createElement('div');
+  dlgHidden.setAttribute('role', 'dialog');
+  mockRect(dlgHidden, 0, 0, 0, 0);
+  const dlgVisible = w.document.createElement('div');
+  dlgVisible.setAttribute('role', 'dialog');
+  mockRect(dlgVisible, 100, 100, 200, 150);
+  w.document.body.appendChild(dlgHidden);
+  w.document.body.appendChild(dlgVisible);
+  await sleep(700);
+  assert.strictEqual(bar.style.display, 'none', 'bar hidden while any dialog visible');
+  dlgVisible.remove();
+  dlgHidden.remove();
+  await sleep(700);
+  assert.strictEqual(bar.style.display, 'flex', 'bar back after dialogs removed');
+
+  // v5.6.3 audit: _ocInsertPrompt falls back to a contenteditable textbox
+  // when no textarea exists (chips must never silently no-op).
+  const tb2 = w.document.createElement('div');
+  tb2.setAttribute('role', 'textbox');
+  tb2.setAttribute('aria-label', 'Prompt');
+  tb2.setAttribute('contenteditable', 'true');
+  mockRect(tb2, 20, 300, 340, 60);
+  w.document.body.appendChild(tb2);
+  ta.remove();
+  await sleep(400);
+  assert.strictEqual(w._ocInsertPrompt('draft from chip', false), true, 'fallback insert returns true');
+  assert.ok((tb2.textContent || '').includes('draft from chip'), 'fallback insert landed in textbox');
+  w.document.body.appendChild(ta);
+  tb2.remove();
+  await sleep(400);
+  assert.strictEqual(bar.style.display, 'flex', 'bar healthy after textarea restored');
+
   console.log('mobile-enhancer: all tests passed');
   process.exit(0);
 })().catch((e) => {

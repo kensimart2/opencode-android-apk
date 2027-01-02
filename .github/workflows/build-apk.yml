@@ -17,7 +17,7 @@ on:
       release_tag:
         description: "Release tag to create/update"
         type: string
-        default: "v5.6.2"
+        default: "v5.6.3"
 
 permissions:
   contents: write
@@ -123,12 +123,12 @@ jobs:
         run: |
           set -euo pipefail
           SRC=$(ls app/build/outputs/apk/release/*-release-arm64-v8a.apk | head -n 1)
-          DEST="cpnk-android-v5.6.2-arm64-v8a.apk"
+          DEST="cpnk-android-v5.6.3-arm64-v8a.apk"
           cp "$SRC" "$DEST"
           ls -lh "$DEST"
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEST" | head -n 5)
           echo "$BADGING"
-          echo "$BADGING" | grep -q "versionName='5.6.2'"
+          echo "$BADGING" | grep -q "versionName='5.6.3'"
           echo "$BADGING" | grep -q "package: name='com.zarmanah.opencode'"
           sha256sum "$DEST" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -137,7 +137,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cpnk-android-v5.6.2
+          name: cpnk-android-v5.6.3
           path: |
             ${{ steps.apk.outputs.path }}
             SHA256SUMS.txt
@@ -161,24 +161,24 @@ jobs:
       - name: Write release notes
         run: |
           cat > release-notes.md <<'EOF'
-          ## CPNK APK for Android v5.6.2 (Unofficial)
+          ## CPNK APK for Android v5.6.3 (Unofficial)
 
           Standalone APK (`arm64-v8a`, Android 7.0+ / API 24+, **no root required**): OpenCode (Rune) client + local `v2.5.1` engine, JDK 21 + Android SDK 35 + Gradle on-device.
 
-          ### What's new in v5.6.2
+          ### What's new in v5.6.3
 
-          - **Yes, it can be changed — so we changed it at the source.** The big *opencode* wordmark on new sessions and the *Connect to 75+ providers…* banner are now removed directly in the Rune code we compile for CPNK (new `patches/rune-cpnk-empty-state.patch`), instead of being masked by the enhancer after the fact. No more wordmark flash when you press **New Session** — it is simply never painted — and the provider banner never renders in empty chats. The enhancer's masking/dismiss-retry layers stay in place as harmless fallbacks.
-          - Carried over from v5.6.x: the two-zone home panel (logo + greeting, full-width suggestion cards), placeholder-aware empty-chat detection, the navy + amber CPNK theme compiled into Rune, real-file uploads, the update dialog's **Join our Discord** button, and WebView crash recovery.
+          - **Full bug sweep + plain chat background.** Every part of the app was re-checked (all 11 Java files parse-clean, resources/strings/manifest/configs valid, versions and ports consistent, update checker verified). Three real bugs fixed: (1) the home panel's gradient backdrop is gone — since the *opencode* wordmark was removed from Rune's source in v5.6.2 there is nothing left to mask, so the empty chat now shows Rune's own uniform background exactly like the reference apps, with no tint band; (2) modal detection only looked at the *first* dialog in the page, so a hidden dialog could mask a genuinely open one and the attach/mic pill would wrongly stay — it now checks every dialog; (3) suggestion chips used a textarea-only insert path that could silently do nothing on composer builds without a textarea — there is now a contenteditable fallback. Covered by new regression tests.
+          - Carried over from v5.6.x: wordmark + provider banner removed in Rune source, two-zone home panel, navy + amber CPNK theme, real-file uploads, the update dialog's **Join our Discord** button, and WebView crash recovery.
 
           🇮🇩 *Cara pakai upload:* ketuk ikon 📎 di samping mikrofon → pilih file → ketuk **Kirim**. AI akan membaca file tersebut.
 
           ### Install
 
-          1. Download `cpnk-android-v5.6.2-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
+          1. Download `cpnk-android-v5.6.3-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
           2. Allow installation from your browser/files app, then tap the APK to install.
           3. Open CPNK and grant **Storage access** on the setup screen (tap **Skip** for the optional steps). Done — the local engine starts automatically.
 
-          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.6.2-arm64-v8a.apk`).
+          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.6.3-arm64-v8a.apk`).
 
           > **Signing note:** this CI build uses the standard Android debug-key fallback (no release keystore is configured in this repository). If you previously installed a differently-signed build, uninstall it first. See `SECURITY.md`.
           EOF
@@ -195,7 +195,7 @@ jobs:
           APK: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
-          TITLE="CPNK APK for Android v5.6.2 (Unofficial)"
+          TITLE="CPNK APK for Android v5.6.3 (Unofficial)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
@@ -209,7 +209,7 @@ jobs:
         run: |
           APK_NAME="${{ steps.apk.outputs.path }}"
           {
-            echo "### CPNK Android v5.6.2"
+            echo "### CPNK Android v5.6.3"
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$(cut -d' ' -f1 SHA256SUMS.txt 2>/dev/null || echo '?')\`"
             echo "- GoFile: ${{ steps.gofile.outputs.link }}"

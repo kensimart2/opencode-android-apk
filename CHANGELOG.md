@@ -2,6 +2,21 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.6.3] - 2027-01-01
+
+### Fixed (full-app bug sweep)
+- **Plain chat background (matches the reference apps)**: the home panel's gradient backdrop (`linear-gradient(... .94 → 0)`, dark + light) is removed. Its only purpose was masking Rune's wordmark, which v5.6.2 removed at source — keeping it would leave a faint tint band over a now-clean background. The empty chat now shows Rune's uniform theme background behind greeting/chips/composer, exactly like the TRAE-style reference. The website preview mock (`site/index.html`, `.m-stage`) was flattened the same way.
+- **`hasOpenModal()` checked only the first dialog**: `querySelector('[role="dialog"], …')` could return a hidden element while a later dialog was actually open, wrongly keeping the attach/mic pill (and home overlay) visible over modal UI. Now iterates all dialogs/menus and reports open if any is visible. Regression test: hidden dialog first + visible dialog second hides the pill; removing both restores it.
+- **`_ocInsertPrompt` textarea-only path could silently no-op**: if a composer build has no `<textarea>` (contenteditable textbox only), chip taps and attachment-prompt fallbacks returned `false` without inserting. Added a contenteditable fallback (focus textbox, placeholder-aware base text, `execCommand insertText` with text-node + `input` event fallback, same autoSubmit/refresh tails). Regression test removes the textarea and asserts insertion lands in the textbox.
+
+### Audit (checked, no further defects found)
+- All 11 Java files parse clean (javalang); `onRenderProcessGone` correctly has no `@Override` (compile-stub mismatch that broke CI in v5.2.0 stays fixed); ports consistent (`PORT=4096` engine, `RUNE_PORT=4097` Rune UI, `SERVER_URL` matches); `getServerPassword()` never returns null (48-hex generated), so `buildSessionUrl`'s password path is safe; no hardcoded version strings in Java (`UpdateChecker` reads `BuildConfig.VERSION_NAME`, numeric per-component compare, GoFile-first, silent-fail — verified by reading); enhancer injection probe/retry and pending prompt/file delivery in `MainActivity` reviewed sound.
+- Resources: all `res/**/*.xml` + `AndroidManifest.xml` well-formed; strings parity exact (77 keys × EN/ES/ID, no dupes/missing); `memory.json` valid JSON, `opencode.jsonc` valid JSONC (comment-aware parse); workflow YAML valid; `bash -n` clean on all scripts; asset paths referenced from Java are provided by `fetch-assets.sh`'s verified bundle (SHA-256 checked).
+- Manifest: only `MainActivity` exported (launcher); storage permissions scoped (`READ maxSdk 32`, `WRITE maxSdk 29`, `MANAGE_EXTERNAL_STORAGE` for the `/storage/emulated/0/OpenCode/` workspace design).
+
+### Changed (version)
+- Version bump `5.6.2` (`236`) → `5.6.3` (`237`) including matching release-workflow artifact/tag names. No Java or bundled-asset changes; Rune WASM unchanged from v5.6.2 (cache-warm, patch-hash key unchanged).
+
 ## [5.6.2] - 2027-01-01
 
 ### Changed (removed at the Rune source level — answering "can't it be changed?")
