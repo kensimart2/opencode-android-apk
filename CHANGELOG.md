@@ -2,6 +2,36 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.9.1] - 2027-01-02
+
+### Fixed
+- **Back button missed visible dialogs.** `handleBackAction()`'s JS used
+  `querySelector` (first match) — with a hidden dialog first in the DOM,
+  Escape was never sent and Back exited the app instead of closing the
+  open dialog. Now loops all dialogs/menus/listboxes (same fix class as
+  the enhancer's `hasOpenModal` in v5.6.3).
+- **Stale WASM after app updates.** The local Rune static server sent
+  `Cache-Control: public, max-age=86400` without validators, so WebView
+  could serve the previous version's cached bundle for a day after an
+  update re-extracted `rune-web`. Assets now get an ETag
+  (size+mtime, changes on re-extract) with `max-age=0, must-revalidate`
+  and proper `304 Not Modified` handling for `If-None-Match`.
+
+### Changed
+- **Light splash, no black flash.** `MainActivity`'s splash wrap and the
+  WebView background were still black while the default theme is white
+  (v5.7.0): splash is now `#FAFAFA` with dark brand text and an amber
+  progress fill, the WebView background matches, and the splash fades
+  out (180 ms) instead of cutting. Splash dismissal additionally fires
+  from the bridge-alive probe (`ensureMobileScriptInjected`) instead of
+  only the blind 2.8 s/4.5 s timers — slow first boots no longer drop
+  to a blank canvas with the splash gone.
+- `Theme.OpenCode` now sets `windowLightStatusBar` /
+  `windowLightNavigationBar` (icons were white-on-white since the white
+  bars landed in v5.7.0).
+- WebView `setMediaPlaybackRequiresUserGesture(false)` so TTS replies
+  play without a preceding tap.
+
 ## [5.9.0] - 2027-01-02
 
 ### Changed
