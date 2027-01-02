@@ -46,8 +46,8 @@
   ],
   "runStep": [
     {
-      "name": "Serve Website Preview",
-      "command": "python3 -m http.server 4000 --bind 0.0.0.0 --directory site",
+      "name": "Run CPNK Web App",
+      "command": "python3 -m http.server 4000 --bind 0.0.0.0 --directory web",
       "port": 4000
     }
   ],
