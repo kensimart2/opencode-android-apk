@@ -1,0 +1,187 @@
+diff --git a/apps/desktop/src/shell/view/session.rs b/apps/desktop/src/shell/view/session.rs
+index a93fc17..0ae3eee 100644
+--- a/apps/desktop/src/shell/view/session.rs
++++ b/apps/desktop/src/shell/view/session.rs
+@@ -318,12 +318,23 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
+         // `.key("timeline-area")` intact for `opencode_ui::popover::layout_size("timeline-area")`
+         // while `rune::region_with` keys the thin flex wrapper with `content_key`.
+         let area = if opening_inert { area.inert() } else { area };
+-        col()
++        let root = col()
+             .grow(1.0)
+             .shrink()
+             .min_h(0.0)
+             .w_full()
+-            .child(area)
++            .child(area);
++        // CPNK build: a fresh session/tab enters with a short fade/rise
++        // rather than cutting in stiffly. Parked-tab region reuse (cache
++        // hit) skips this and stays instant; Reduce Motion disables it.
++        if session_view::TimelineHost::reduced_motion(s) {
++            root
++        } else {
++            root.transition(rune::Transition::asymmetric(
++                rune::Transition::offset(0.0, 10.0).combined(rune::Transition::opacity()),
++                rune::Transition::identity(),
++            ).springs(rune::SpringPair::new(rune::Spring::new(0.24, 0.0), rune::Spring::NONE)))
++        }
+     });
+     // Mounted outside `session-content-{target}` as a sibling overlay ahead of `timeline`
+     // (preserving Tab order) with `paint_order(1)` so `header.rs`'s `checkout.state` read and
+diff --git a/crates/session-view/src/compaction.rs b/crates/session-view/src/compaction.rs
+index 375f102..58e84a8 100644
+--- a/crates/session-view/src/compaction.rs
++++ b/crates/session-view/src/compaction.rs
+@@ -382,7 +382,7 @@ pub fn press<S: TimelineHost>(s: &mut S, tx: &mut Tx, id: &str) {
+ /// A divider's hairline that brightens when the compaction ends, with a light that gathers
+ /// toward the label while it runs. `end`: the line after the label, which mirrors the first.
+ fn quiet_line<S: TimelineHost>(s: &S, p: &Pal, lit: bool, start: f64, end: bool) -> El {
+-    let sw_quiet = s.software_decorative_reduced();
++    let sw_quiet = s.reduced_motion() || s.software_decorative_reduced();
+     let op_motion: rune::Anim = if sw_quiet { crate::style::INSTANT } else { Curve::tween(0.36, Easing::EASE_OUT).into() };
+     let base = el()
+         .key("base")
+@@ -443,7 +443,7 @@ fn quiet_label<S: TimelineHost>(s: &S, p: &Pal, running: bool, open: bool, start
+     let ending_w = width(ing).max(width(ed)).ceil();
+     let calm = s.reduced_motion();
+     let software = settled_software(s);
+-    let sw_quiet = s.software_decorative_reduced();
++    let sw_quiet = s.reduced_motion() || s.software_decorative_reduced();
+     let quiet = calm || sw_quiet;
+     let shift = if quiet { 0.0 } else { 3.0 };
+     let blur = if quiet || software { 0.0 } else { 2.0 };
+diff --git a/crates/session-view/src/jump.rs b/crates/session-view/src/jump.rs
+index 7e41564..c7c61b4 100644
+--- a/crates/session-view/src/jump.rs
++++ b/crates/session-view/src/jump.rs
+@@ -774,7 +774,7 @@ pub fn over_scroll_counted<S: TimelineHost>(s: &S, p: &Pal, id: &str, scroll_fad
+                 .pin(Some(0.0), Some(top + 12.0), Some(0.0), None)
+                 .center()
+                 .inert()
+-                .child(older_loading_pill(p, s.software_decorative_reduced()))
++                .child(older_loading_pill(p, s.reduced_motion() || s.software_decorative_reduced()))
+         }))
+ }
+ 
+diff --git a/crates/session-view/src/lib.rs b/crates/session-view/src/lib.rs
+index f1c6d1c..4a6a978 100644
+--- a/crates/session-view/src/lib.rs
++++ b/crates/session-view/src/lib.rs
+@@ -166,7 +166,12 @@ pub trait TimelineHost: Sized + 'static {
+     /// explicitly enabled `smoothTimelineV2`. Always `false` on hardware GPUs and pending handover
+     /// frames. Callers must still check [`Self::reduced_motion`] first so reduced motion wins.
+     fn software_decorative_reduced(&self) -> bool {
+-        self.is_settled_software() && !self.smooth_timeline()
++        // CPNK build: decorative motion (Working sweep, streaming reveals,
++        // status flights, activity tiles) stays on even when Rune settles
++        // on the software/canvas tier, instead of going stiff on the phone.
++        // Callers still check `reduced_motion` first, so an explicit
++        // Reduce Motion preference keeps winning at every call site.
++        false
+     }
+     /// Raw wall-clock snapshot, without a reactive subscription. Labels use the coarse clocks.
+     fn now_ms(&self) -> i64 {
+diff --git a/crates/session-view/src/timeline/mod.rs b/crates/session-view/src/timeline/mod.rs
+index 75a4cb7..db1241b 100644
+--- a/crates/session-view/src/timeline/mod.rs
++++ b/crates/session-view/src/timeline/mod.rs
+@@ -365,6 +365,20 @@ struct TimelineVirtualEnv {
+ /// its last row stands over the lane, clear of the fade into the composer. When `header` is
+ /// `Some(hdr)`, mounts `hdr` directly inside `scroll-{id}` to preserve the legacy caller contract
+ /// (prefer [`timeline_with_top`] with a stationary sibling overlay for `PoseOnly`).
++/// CPNK build: timeline rows enter with a short fade/rise — when a message lands, when
++/// history scrolls into view — instead of popping in stiffly. Plays on fresh mounts only
++/// (already-mounted rows are untouched); Reduce Motion disables it.
++fn cpnk_row_enter<S: TimelineHost>(s: &S, el: El) -> El {
++    if s.reduced_motion() {
++        el
++    } else {
++        el.transition(rune::Transition::asymmetric(
++            rune::Transition::offset(0.0, 6.0).combined(rune::Transition::opacity()),
++            rune::Transition::identity(),
++        ).springs(rune::SpringPair::new(rune::Spring::new(0.16, 0.0), rune::Spring::NONE)))
++    }
++}
++
+ pub fn timeline<S: TimelineHost>(s: &S, p: &Pal, id: &str, t: Option<&Transcript>, lane: f32, header: Option<El>) -> El {
+     let top = if header.is_some() { crate::style::HEADER_H } else { 0.0 };
+     timeline_inner(s, p, id, t, lane, top, header)
+@@ -384,7 +398,7 @@ fn timeline_inner<S: TimelineHost>(s: &S, p: &Pal, id: &str, t: Option<&Transcri
+     let sticky = if top > 0.0 || header.is_some() { crate::style::HEADER_H } else { 0.0 };
+     crate::style::set_sticky_top(sticky);
+     crate::knobs::sync_tables(s.knobs());
+-    let suppress_decorative = s.software_decorative_reduced();
++    let suppress_decorative = s.reduced_motion() || s.software_decorative_reduced();
+     let e = crate::experiments::stream_edge_for(s.knobs(), suppress_decorative);
+     let growth_spring = if suppress_decorative { rune::Spring::NONE } else { crate::knobs::growth(s.knobs()) };
+     let specs = t.map(|t| rows(s, t)).unwrap_or_default();
+@@ -438,7 +452,7 @@ fn timeline_inner<S: TimelineHost>(s: &S, p: &Pal, id: &str, t: Option<&Transcri
+             .virtualize(80.0)
+             .children((0..specs.len()).filter_map(|i| specs.get(i)).map(|r| {
+                 let el = r.build(s, p, t, &specs, e.word_fade, latest_copy).key(r.key.clone());
+-                if matches!(r.content, RowContent::Gap { .. }) { el } else { marks.row(&r.key, el) }
++                if matches!(r.content, RowContent::Gap { .. }) { el } else { cpnk_row_enter(s, marks.row(&r.key, el)) }
+             }));
+     } else if t.is_some() {
+         let layout_info = row_height::layout(s, p, &scroll_key);
+@@ -499,18 +513,18 @@ fn timeline_inner<S: TimelineHost>(s: &S, p: &Pal, id: &str, t: Option<&Transcri
+                                 if hit.hold_math && let Some(m) = s.math_client() { m.hold(); }
+                                 let shell = make_shell(hit.shape);
+                                 let combined = stamp_cache::combine_shell_ver(hit.ver_hash, Some(shell));
+-                                return rune::memo(r.key.as_str(), combined, || {
++                                return cpnk_row_enter(s, rune::memo(r.key.as_str(), combined, || {
+                                     let build = || r.build_unmemoized(s, &env_row.pal, t, &env_row.specs, env_row.row_ctx.fade, env_row.row_ctx.latest_copy);
+                                     let el = if hit.collect_math { rune_kit::math::collect(&r.key, build) } else { build() };
+                                     r.apply_shell(&env_row.pal, Some(shell), el)
+-                                });
++                                }));
+                             }
+                             let shape = row_height::shape(s, t, r, env_row.layout);
+                             let write = stamp_cache::CacheWrite { shape, find_ver };
+-                            return r.build_with(s, &env_row.pal, t, &env_row.specs, &env_row.row_ctx, Some(make_shell(shape)), Some(write));
++                            return cpnk_row_enter(s, r.build_with(s, &env_row.pal, t, &env_row.specs, &env_row.row_ctx, Some(make_shell(shape)), Some(write)));
+                         }
+                         let shape = row_height::shape(s, t, r, env_row.layout);
+-                        r.build_with(s, &env_row.pal, t, &env_row.specs, &env_row.row_ctx, Some(make_shell(shape)), None)
++                        cpnk_row_enter(s, r.build_with(s, &env_row.pal, t, &env_row.specs, &env_row.row_ctx, Some(make_shell(shape)), None))
+                     }).unwrap_or_else(|| {
+                         let row_el = if highlighted { col().fill(env_row.pal.accent.alpha(0.12)).radius(8.0) } else { col() };
+                         env_row.marks.row_shaped(&r.key, row_el, None).focus_return(&*env_row.focus_key)
+diff --git a/crates/session-view/src/timeline/row_build.rs b/crates/session-view/src/timeline/row_build.rs
+index cd700e7..b8091c9 100644
+--- a/crates/session-view/src/timeline/row_build.rs
++++ b/crates/session-view/src/timeline/row_build.rs
+@@ -56,7 +56,7 @@ impl RowSpec {
+     }
+ 
+     fn gap_el<S: TimelineHost>(s: &S, height: f32, divider: Option<crate::compaction::Beside>) -> El {
+-        let glide = if s.software_decorative_reduced() { rune::Spring::NONE } else { opencode_ui::roll::SLIDE };
++        let glide = if s.reduced_motion() || s.software_decorative_reduced() { rune::Spring::NONE } else { opencode_ui::roll::SLIDE };
+         rune::el().w_full().h(Self::gap_height(s, height, divider)).inert().a11y_hidden().no_scroll_anchor().fold_glide(glide).fold_feather(0.0)
+     }
+ 
+diff --git a/crates/session-view/src/turns/view.rs b/crates/session-view/src/turns/view.rs
+index bea39b8..203b4b7 100644
+--- a/crates/session-view/src/turns/view.rs
++++ b/crates/session-view/src/turns/view.rs
+@@ -258,9 +258,17 @@ fn draw_group<S: TimelineHost>(
+                 let row = col().w_full().pt(gap)
+                     .child(col().key("content").w_full().child(built))
+                     .fold_glide(crate::disclosure::fold(s.knobs())).fold_feather(feather);
+-                let row = if placeholder && !s.reduced_motion() {
+-                    row.transition(rune::Transition::asymmetric(rune::Transition::identity(), rune::Transition::opacity()))
+-                        .transition_opacity_motion(crate::style::INSTANT, rune::Curve::tween(crate::working::STATUS_EXIT, rune::Easing::EXIT))
++                let row = if !s.reduced_motion() {
++                    // CPNK build: steps fade/rise in as the run produces them (and as they
++                    // scroll into view) instead of popping; placeholders keep their tuned exit.
++                    let enter = rune::Transition::offset(0.0, 6.0).combined(rune::Transition::opacity());
++                    if placeholder {
++                        row.transition(rune::Transition::asymmetric(enter, rune::Transition::opacity()))
++                            .transition_opacity_motion(crate::style::INSTANT, rune::Curve::tween(crate::working::STATUS_EXIT, rune::Easing::EXIT))
++                    } else {
++                        row.transition(rune::Transition::asymmetric(enter, rune::Transition::identity())
++                            .springs(rune::SpringPair::new(rune::Spring::new(0.16, 0.0), rune::Spring::NONE)))
++                    }
+                 } else { row };
+                 if closing { row.clip_soft(0.0) } else { row }
+             })

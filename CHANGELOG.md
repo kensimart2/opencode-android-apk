@@ -2,6 +2,34 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.9.0] - 2027-01-02
+
+### Changed
+- **Motion pass: tab switches, scroll-in rows, and AI activity now animate.**
+  New `patches/rune-cpnk-motion.patch` (upstream `2f3114d4`):
+  - `TimelineHost::software_decorative_reduced()` now returns false in the
+    CPNK build, re-enabling upstream's decorative motion suite on the
+    software/canvas tier the phone settles on: the Working label's shimmer
+    sweep and rolling relabels, streaming line reveals, status-line flights,
+    activity tiles and growth springs. Sole-use call sites (compaction,
+    timeline suppress flag, jump loading pill, gap glide) now also gate on
+    `reduced_motion()`, so Reduce Motion still wins everywhere.
+  - Fresh sessions/tabs enter with a 0.24 s fade+rise on the per-session
+    content region (`shell/view/session.rs`); parked-tab region reuse stays
+    instant.
+  - Timeline rows get a 0.16 s fade+rise on mount (`cpnk_row_enter` in
+    `timeline/mod.rs`, all row return paths incl. the virtualized builder),
+    so messages land softly and history fades in while scrolling; turn steps
+    (thoughts, tool calls, text) get the same entrance in `turns/view.rs`
+    as the run produces them, placeholders keeping their tuned exit.
+- **Enhancer micro-animations** (`mobile-enhancer.js`): home panel fades in,
+  the five suggestion chips stagger up, file toasts slide in; all disabled
+  under `prefers-reduced-motion`.
+
+### Added
+- `patches/rune-cpnk-motion.patch`, applied by `scripts/build-cpnk-rune.sh`
+  after the desktop patch; Rune CI cache key hashes all five patches.
+
 ## [5.8.0] - 2027-01-02
 
 ### Changed

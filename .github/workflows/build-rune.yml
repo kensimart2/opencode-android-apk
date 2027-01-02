@@ -59,7 +59,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             rune-upstream/target
-          key: rune-wasm-${{ inputs.upstream_sha }}-${{ hashFiles('patches/rune-cpnk-theme.patch', 'patches/rune-cpnk-empty-state.patch', 'patches/rune-cpnk-light-default.patch', 'patches/rune-cpnk-desktop.patch', 'scripts/build-cpnk-rune.sh') }}
+          key: rune-wasm-${{ inputs.upstream_sha }}-${{ hashFiles('patches/rune-cpnk-theme.patch', 'patches/rune-cpnk-empty-state.patch', 'patches/rune-cpnk-light-default.patch', 'patches/rune-cpnk-desktop.patch', 'patches/rune-cpnk-motion.patch', 'scripts/build-cpnk-rune.sh') }}
           restore-keys: |
             rune-wasm-${{ inputs.upstream_sha }}-
 

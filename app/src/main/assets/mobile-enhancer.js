@@ -192,6 +192,17 @@
       '.oc-home-chips{display:flex;flex-direction:column;gap:8px;margin-top:14px;overflow:hidden;}' +
       '.oc-chip{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px 9px 10px;border-radius:16px;background:#171B2E;border:1px solid rgba(255,178,36,.28);color:#F2F4FF;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:left;}' +
       '.oc-chip:active{transform:scale(.98);background:#1F2438;}' +
+      '@keyframes ocChipIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}' +
+      '.oc-chip{animation:ocChipIn .26s cubic-bezier(.2,.7,.3,1) backwards;}' +
+      '.oc-home-chips .oc-chip:nth-child(2){animation-delay:.05s;}' +
+      '.oc-home-chips .oc-chip:nth-child(3){animation-delay:.1s;}' +
+      '.oc-home-chips .oc-chip:nth-child(4){animation-delay:.15s;}' +
+      '.oc-home-chips .oc-chip:nth-child(5){animation-delay:.2s;}' +
+      '@keyframes ocHomeIn{from{opacity:0}to{opacity:1}}' +
+      '#oc-cpnk-home{animation:ocHomeIn .2s ease-out both;}' +
+      '@keyframes ocToastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}' +
+      '#oc-file-toast{animation:ocToastIn .18s ease-out both;}' +
+      '@media (prefers-reduced-motion:reduce){#oc-cpnk-home,.oc-chip,#oc-file-toast{animation:none !important;}}' +
       '.oc-chip .ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.14);color:#FFB224;}' +
       '.oc-chip-label{flex:1 1 auto;}' +
       '.oc-chip-arrow{display:inline-flex;flex:0 0 auto;color:#9AA3C7;}' +
