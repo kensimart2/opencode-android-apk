@@ -21,3 +21,5 @@ rune-upstream/
 rune-web-cpnk.tar.gz
 cpnk-rune/
 cpnk-rune-out/
+.ideavo/project
+*.log
