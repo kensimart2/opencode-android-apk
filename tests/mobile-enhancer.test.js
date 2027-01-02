@@ -134,6 +134,7 @@ function expectedPos() {
   assert.ok(home.querySelector('.oc-home-top'), 'greeting zone exists');
   assert.ok(home.querySelector('.oc-home-logo'), 'brand logo exists');
   assert.ok((home.style.paddingBottom || '').endsWith('px'), 'panel anchored above composer (bottom stack)');
+  assert.ok(Array.from(w.document.querySelectorAll('style')).some(function (st) { return st.textContent.indexOf('@keyframes ocChipIn') > -1; }), 'entrance keyframes injected');
   chips[0].click();
   assert.ok(ta.value.includes('Help me build an app'), 'chip inserts starter prompt');
   await sleep(600);

@@ -18,6 +18,7 @@ PATCH_FILE="${RUNE_THEME_PATCH:-patches/rune-cpnk-theme.patch}"
 EXTRA_PATCH_FILE="${RUNE_EXTRA_PATCH:-patches/rune-cpnk-empty-state.patch}"
 LIGHT_PATCH_FILE="${RUNE_LIGHT_PATCH:-patches/rune-cpnk-light-default.patch}"
 DESKTOP_PATCH_FILE="${RUNE_DESKTOP_PATCH:-patches/rune-cpnk-desktop.patch}"
+MOTION_PATCH_FILE="${RUNE_MOTION_PATCH:-patches/rune-cpnk-motion.patch}"
 WORK="${RUNE_WORK_DIR:-rune-upstream}"
 OUT_TAR="${RUNE_OUT_TAR:-rune-web-cpnk.tar.gz}"
 ROOT="$(pwd)"
@@ -50,6 +51,10 @@ fi
 if [ -f "$ROOT/$DESKTOP_PATCH_FILE" ]; then
   git -C "$ABS_WORK" apply "$ROOT/$DESKTOP_PATCH_FILE"
   echo "applied extra CPNK patch: $DESKTOP_PATCH_FILE"
+fi
+if [ -f "$ROOT/$MOTION_PATCH_FILE" ]; then
+  git -C "$ABS_WORK" apply "$ROOT/$MOTION_PATCH_FILE"
+  echo "applied extra CPNK patch: $MOTION_PATCH_FILE"
 fi
 echo "upstream $UPSTREAM_SHA + CPNK theme patch ready in $ABS_WORK"
 

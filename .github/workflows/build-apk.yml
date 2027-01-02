@@ -17,7 +17,7 @@ on:
       release_tag:
         description: "Release tag to create/update"
         type: string
-        default: "v5.8.0"
+        default: "v5.9.0"
 
 permissions:
   contents: write
@@ -123,12 +123,12 @@ jobs:
         run: |
           set -euo pipefail
           SRC=$(ls app/build/outputs/apk/release/*-release-arm64-v8a.apk | head -n 1)
-          DEST="cpnk-android-v5.8.0-arm64-v8a.apk"
+          DEST="cpnk-android-v5.9.0-arm64-v8a.apk"
           cp "$SRC" "$DEST"
           ls -lh "$DEST"
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEST" | head -n 5)
           echo "$BADGING"
-          echo "$BADGING" | grep -q "versionName='5.8.0'"
+          echo "$BADGING" | grep -q "versionName='5.9.0'"
           echo "$BADGING" | grep -q "package: name='com.zarmanah.opencode'"
           sha256sum "$DEST" > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -137,7 +137,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cpnk-android-v5.8.0
+          name: cpnk-android-v5.9.0
           path: |
             ${{ steps.apk.outputs.path }}
             SHA256SUMS.txt
@@ -161,24 +161,24 @@ jobs:
       - name: Write release notes
         run: |
           cat > release-notes.md <<'EOF'
-          ## CPNK APK for Android v5.8.0 (Unofficial)
+          ## CPNK APK for Android v5.9.0 (Unofficial)
 
           Standalone APK (`arm64-v8a`, Android 7.0+ / API 24+, **no root required**): OpenCode (Rune) client + local `v2.5.1` engine, JDK 21 + Android SDK 35 + Gradle on-device.
 
-          ### What's new in v5.8.0
+          ### What's new in v5.9.0
 
-          - **Full overhaul to the desktop UI (opencode-rune).** You were right: the phone UI barely changed because upstream Rune switches to a stripped-down mobile layout below 768px (bottom drawers instead of the desktop shell). That ends now. The CPNK build patches Rune at source (`patches/rune-cpnk-desktop.patch`): the narrow mode is disabled entirely, so the app renders the real desktop shell from anomalyco/opencode-rune — top tab strip, full session header, complete composer (its toolbar folds gracefully to phone width) — and the Home screen uses the desktop layout (project picker inside search, sessions list, Settings/Help) instead of the mobile dropdown; the two-column Wide home still appears on large screens. The greeting + suggestion chips stay anchored above the composer exactly like before, now over the desktop layout.
-          - Carried over: white background by default, wordmark + provider banner removed in Rune source, navy + amber CPNK theme, real-file uploads, update dialog + Discord button, crash recovery. The website preview will be reworked to match after this release is verified on-device.
+          - **Animations everywhere it matters, no more stiff cuts.** Opening a new tab or switching sessions now fades/rises in softly instead of snapping; messages and AI steps (thinking, tool calls, text) fade/rise in as they land and as you scroll them into view; and the "Working" shimmer sweep, rolling status labels, streaming text reveals and status flights — all switched off upstream on the software/canvas renderer the phone uses — are back on (new `patches/rune-cpnk-motion.patch`). If you enable Reduce Motion in Rune's settings (or your system), all of it calms down again. The home greeting panel now fades in, the suggestion chips stagger up one by one, and toasts slide in.
+          - Carried over from v5.8.0: full desktop UI on the phone (narrow mode disabled), white background by default, greeting + chips above the composer, wordmark/provider banner removed at source, navy + amber theme, real-file uploads, update dialog + Discord button.
 
           🇮🇩 *Cara pakai upload:* ketuk ikon 📎 di samping mikrofon → pilih file → ketuk **Kirim**. AI akan membaca file tersebut.
 
           ### Install
 
-          1. Download `cpnk-android-v5.8.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
+          1. Download `cpnk-android-v5.9.0-arm64-v8a.apk` (asset below, or the GoFile mirror when listed).
           2. Allow installation from your browser/files app, then tap the APK to install.
           3. Open CPNK and grant **Storage access** on the setup screen (tap **Skip** for the optional steps). Done — the local engine starts automatically.
 
-          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.8.0-arm64-v8a.apk`).
+          Verify your download with the SHA-256 in `SHA256SUMS.txt` (`sha256sum cpnk-android-v5.9.0-arm64-v8a.apk`).
 
           > **Signing note:** this CI build uses the standard Android debug-key fallback (no release keystore is configured in this repository). If you previously installed a differently-signed build, uninstall it first. See `SECURITY.md`.
           EOF
@@ -195,7 +195,7 @@ jobs:
           APK: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
-          TITLE="CPNK APK for Android v5.8.0 (Unofficial)"
+          TITLE="CPNK APK for Android v5.9.0 (Unofficial)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
@@ -209,7 +209,7 @@ jobs:
         run: |
           APK_NAME="${{ steps.apk.outputs.path }}"
           {
-            echo "### CPNK Android v5.8.0"
+            echo "### CPNK Android v5.9.0"
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$(cut -d' ' -f1 SHA256SUMS.txt 2>/dev/null || echo '?')\`"
             echo "- GoFile: ${{ steps.gofile.outputs.link }}"
