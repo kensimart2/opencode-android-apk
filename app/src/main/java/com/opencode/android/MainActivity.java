@@ -657,20 +657,20 @@ public class MainActivity extends Activity {
     private void showUnsupportedAbiScreen() {
         LinearLayout errLayout = new LinearLayout(this);
         errLayout.setOrientation(LinearLayout.VERTICAL);
-        errLayout.setBackgroundColor(Color.BLACK);
+        errLayout.setBackgroundColor(0xFFFAFAFA);
         errLayout.setGravity(Gravity.CENTER);
         int pad = (int) (28 * getResources().getDisplayMetrics().density);
         errLayout.setPadding(pad, pad, pad, pad);
 
         TextView t = new TextView(this);
         t.setText(R.string.unsupported_abi_title);
-        t.setTextColor(Color.WHITE);
+        t.setTextColor(0xFF141414);
         t.setTextSize(22);
         errLayout.addView(t);
 
         TextView msg = new TextView(this);
         msg.setText(getString(R.string.unsupported_abi_msg, Arrays.toString(Build.SUPPORTED_ABIS)));
-        msg.setTextColor(0xFF9CA3AF);
+        msg.setTextColor(0xFF6F6F6F);
         msg.setPadding(0, 16, 0, 0);
         errLayout.addView(msg);
         setContentView(errLayout);
@@ -1056,11 +1056,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setStatusBarColor(0xFF080808);
-        getWindow().setNavigationBarColor(0xFF080808);
-        // Dark icons on the white system bars (both bars are #FFFFFF in the
-        // theme). Status uses the XML attr (API 23+); navigation needs
-        // API 26+ so it is set here behind a version guard.
+        // White system bars matching the light theme (the XML theme already
+        // declares them white; keep runtime in sync — these were #080808
+        // leftovers from the dark-theme era). Dark icons: status via the
+        // XML windowLightStatusBar attr (API 23+), navigation needs API 26+
+        // so it is set here behind a version guard.
+        getWindow().setStatusBarColor(0xFFFFFFFF);
+        getWindow().setNavigationBarColor(0xFFFFFFFF);
         if (Build.VERSION.SDK_INT >= 26) {
             View decor = getWindow().getDecorView();
             decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -1086,7 +1088,7 @@ public class MainActivity extends Activity {
         extractIntentExtras(getIntent());
 
         FrameLayout outer = new FrameLayout(this);
-        outer.setBackgroundColor(0xFF080808);
+        outer.setBackgroundColor(0xFFFAFAFA); // match WebView/splash: inset & gap areas stay light
         outer.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets sys = insets.getInsets(
@@ -1103,7 +1105,7 @@ public class MainActivity extends Activity {
         float d = getResources().getDisplayMetrics().density;
         LinearLayout mainCol = new LinearLayout(this);
         mainCol.setOrientation(LinearLayout.VERTICAL);
-        mainCol.setBackgroundColor(0xFF080808);
+        mainCol.setBackgroundColor(0xFFFAFAFA);
 
         // Full-screen OpenCode (Rune) WebView host: Rune draws its own native tabs, session switcher, and top bar
         web = new WebView(this) {
