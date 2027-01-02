@@ -81,9 +81,26 @@
   .m-status{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 4px;font-size:12px;color:var(--text)}
   .m-header{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 10px;font-size:14px}
   .m-header .sess{display:flex;gap:8px;align-items:center;color:var(--text)}
-  .m-stage{position:relative;flex:1;display:flex;flex-direction:column;padding:10px 16px 0;overflow:hidden;
-}
-  .m-brandrow{display:flex;align-items:center;gap:12px;margin-top:auto}
+  .m-stage{position:relative;flex:1;display:flex;flex-direction:column;padding:10px 16px 8px;overflow:hidden}
+  .m-messages{flex:1;overflow-y:auto;display:none;padding:4px 2px 8px;scrollbar-width:none}
+  .m-messages::-webkit-scrollbar{display:none}
+  .m-messages.on{display:block}
+  .m-home{display:flex;flex-direction:column;margin-top:auto}
+  .m-home.hide{display:none}
+  .m-msg{display:flex;gap:9px;margin:13px 0;align-items:flex-start}
+  .m-msg.user{flex-direction:row-reverse}
+  .m-av{width:26px;height:26px;border-radius:8px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--amber),var(--amber2))}
+  .m-bubble{max-width:82%;padding:9px 13px;border-radius:16px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .m-msg.user .m-bubble{background:var(--soft);border:1px solid var(--line);border-bottom-right-radius:5px}
+  .m-msg.ai .m-bubble{background:transparent;padding:3px 0;max-width:calc(100% - 35px)}
+  .m-link{color:var(--amber);font-weight:700;text-decoration:none}
+  .phone.light .m-link{color:#B97A0A}
+  .m-typing{display:flex;gap:4px;padding:10px 2px;align-items:center}
+  .m-typing i{width:7px;height:7px;border-radius:50%;background:var(--faint);animation:ocblink 1.1s infinite}
+  .m-typing i:nth-child(2){animation-delay:.18s}
+  .m-typing i:nth-child(3){animation-delay:.36s}
+  @keyframes ocblink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .m-brandrow{display:flex;align-items:center;gap:12px}
   .m-logo{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
           background:linear-gradient(135deg,var(--amber),var(--amber2))}
   .m-greet{font-size:23px;line-height:1.28;font-weight:700}
@@ -99,16 +116,20 @@
   .m-chip .lbl{flex:1}
   .m-chip .arr{color:var(--faint);display:inline-flex}
   .m-composer{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);position:relative;z-index:1}
-  .m-ph{font-size:13.5px;color:var(--faint);min-height:19px}
-  .m-ph.has-text{color:var(--text)}
+  .m-input{width:100%;border:none;background:transparent;resize:none;outline:none;color:var(--text);
+           font:inherit;font-size:13.5px;line-height:1.45;max-height:76px;overflow-y:auto;padding:0 96px 0 0;box-sizing:border-box}
+  .m-input::placeholder{color:var(--faint)}
+  #mock-send{background:var(--amber)!important;color:#0B0D17!important}
+  .phone.light #mock-send{background:#B97A0A!important;color:#fff!important}
   .m-row{display:flex;gap:16px;margin-top:10px;font-size:12.5px;color:var(--muted)}
   .m-row em{font-style:normal;border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:10.5px;color:var(--amber)}
-  .m-pill{position:absolute;right:12px;bottom:122px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;
+  .m-pill{position:absolute;right:10px;top:-18px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;
           background:rgba(24,24,24,.92);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 16px rgba(0,0,0,.45)}
   .phone.light .m-pill{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.14)}
   .m-pill button{width:38px;height:38px;border-radius:999px;border:none;background:transparent;color:#EDEDED;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .phone.light .m-pill button{color:#1B1B1B}
-  .m-banner{padding:10px 16px 14px;font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between;gap:10px}
+  .m-homebar{height:20px;display:flex;align-items:center;justify-content:center}
+  .m-homebar i{width:112px;height:4px;border-radius:99px;background:var(--faint);opacity:.75;display:block}
   .m-toast{position:absolute;left:14px;right:14px;bottom:150px;z-index:5;display:none;background:rgba(24,24,24,.97);border:1px solid rgba(255,255,255,.16);
            color:#F5F5F5;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
   .phone.light .m-toast{background:#1B1B1B}
@@ -129,6 +150,17 @@
   .foot-cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
   .foot-cta p{color:var(--muted);max-width:560px;margin:0}
   .foot-small{color:var(--faint);font-size:12.5px;margin-top:22px;text-align:center}
+  html{scroll-behavior:smooth}
+  section{scroll-margin-top:76px}
+  .rv{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+  .rv.on{opacity:1;transform:none}
+  #sticky-dl{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:rgba(11,13,23,.93);border:1px solid var(--line);border-radius:16px;padding:10px 12px 10px 16px;backdrop-filter:blur(10px);
+    box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--text);font-size:14px;font-weight:600;transform:translateY(150%);transition:transform .3s ease}
+  #sticky-dl.on{transform:translateY(0)}
+  #sticky-dl-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (min-width:760px){#sticky-dl{left:auto;right:22px;bottom:22px;width:370px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}#sticky-dl{transition:none}}
   .hidden{display:none!important}
 </style>
 </head>
@@ -150,58 +182,56 @@
 
 <div class="wrap">
   <div class="hero">
-    <span class="badge">Android · arm64-v8a</span>
-    <h1>Hey there,<br>Talk to <span class="brandword">CPNK</span>, ship your code.</h1>
-    <p class="lead">CPNK adalah aplikasi Android untuk coding dibantu AI langsung dari HP. Halaman ini
-      <strong>selalu menunjuk rilis terbaru</strong> — buka halaman ini kapan saja, versi terbaru ada di sini.
-      Aplikasi di HP tetap akan mengingatkan setiap ada update, tinggal pencet tombolnya.</p>
+    <span class="badge">Android · 64-bit (arm64) · nggak perlu root</span>
+    <h1>Ngoding dibantu AI,<br>langsung dari <span class="brandword">HP kamu</span>.</h1>
+    <p class="lead">CPNK itu aplikasi Android buat coding bareng asisten AI — servernya jalan di HP kamu sendiri, jadi nggak perlu PC yang nyala. Halaman ini selalu nunjukin versi paling baru. Kalau aplikasinya udah terpasang, versi baru bakal muncul sebagai pengingat update di dalam aplikasi.</p>
     <div class="ctas">
       <a id="hero-apk" class="btn btn-amber" href="https://github.com/kensimart2/opencode-android-apk/releases/latest" target="_blank" rel="noopener">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 20h16"/></svg>
-        Download APK terbaru</a>
-      <a id="hero-gofile" class="btn btn-ghost hidden" href="https://gofile.io" target="_blank" rel="noopener">Mirror GoFile</a>
+        Unduh APK terbaru</a>
+      <a id="hero-gofile" class="btn btn-ghost hidden" href="https://gofile.io" target="_blank" rel="noopener">Lewat GoFile kalau GitHub lemot</a>
     </div>
-    <div class="meta" id="hero-meta">Memuat info rilis terbaru…</div>
+    <div class="meta" id="hero-meta">Lagi ngintip rilis terbaru di GitHub…</div>
   </div>
 
   <section id="unduh">
-    <h2 class="sec">Download &amp; yang baru</h2>
-    <p class="sec-sub">Data di bawah diambil langsung dari GitHub Releases — selalu versi terbaru, tanpa perlu update halaman ini secara manual.</p>
+    <h2 class="sec">Unduh &amp; apa yang baru</h2>
+    <p class="sec-sub">Versi, tanggal rilis, ukuran file, dan catatan di bawah ditarik otomatis dari GitHub. Halaman ini kamu nggak perlu utak-atik manual — rilis baru keluar, isinya langsung ganti sendiri.</p>
     <div class="grid2">
       <div class="card">
-        <h3>Rilis terbaru</h3>
-        <div class="rel-version" id="rel-version"><span class="loading">Memuat…</span></div>
+        <h3>Versi terbaru</h3>
+        <div class="rel-version" id="rel-version"><span class="loading">Sebentar…</span></div>
         <div class="rel-meta" id="rel-date"></div>
         <div class="rel-file" id="rel-file"></div>
         <div class="rel-btns">
           <a id="btn-apk" class="btn btn-amber" href="https://github.com/kensimart2/opencode-android-apk/releases/latest" target="_blank" rel="noopener">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 20h16"/></svg>
-            Download APK</a>
-          <a id="btn-gofile" class="btn btn-ghost hidden" href="https://gofile.io" target="_blank" rel="noopener">Download via GoFile</a>
-          <a id="btn-release" class="btn btn-ghost" href="https://github.com/kensimart2/opencode-android-apk/releases/latest" target="_blank" rel="noopener">Halaman rilis di GitHub</a>
+            Unduh APK</a>
+          <a id="btn-gofile" class="btn btn-ghost hidden" href="https://gofile.io" target="_blank" rel="noopener">Unduh via GoFile</a>
+          <a id="btn-release" class="btn btn-ghost" href="https://github.com/kensimart2/opencode-android-apk/releases/latest" target="_blank" rel="noopener">Lihat halaman rilisnya</a>
         </div>
-        <div class="sha hidden" id="rel-sha-wrap">Checksum: <a id="rel-sha" href="#" target="_blank" rel="noopener">SHA256SUMS.txt</a></div>
-        <p class="rel-note" id="rel-status">Install APK di atas untuk memperbarui aplikasi. Aplikasi CPNK yang sudah terpasang juga akan menampilkan pengingat update resmi setiap rilis baru terbit.</p>
+        <div class="sha hidden" id="rel-sha-wrap">Mau verifikasi file-nya? Checksum: <a id="rel-sha" href="#" target="_blank" rel="noopener">SHA256SUMS.txt</a></div>
+        <p class="rel-note" id="rel-status">Baru pertama kali pasang? Unduh lewat tombol di atas, terus install seperti APK biasa. Kalau sebelumnya udah punya CPNK, timpa aja pakai yang ini — chat kamu nggak hilang.</p>
       </div>
       <div class="card">
-        <h3>Yang baru di versi ini</h3>
-        <div id="release-notes"><span class="loading">Memuat catatan rilis…</span></div>
+        <h3>Apa yang baru di versi ini</h3>
+        <div id="release-notes"><span class="loading">Ngambil catatan rilis dari GitHub…</span></div>
       </div>
     </div>
   </section>
 
   <section id="pratinjau">
-    <h2 class="sec">Pratinjau layar chat baru</h2>
-    <p class="sec-sub">Tampilan ini meniru persis panel chat kosong di aplikasi (sapaan + saran + composer). Coba pencet chips-nya — prompt akan terisi di composer contoh, sama seperti di aplikasi. Kamu bisa melihat perubahan UI di sini dulu sebelum mengunduh APK.</p>
+    <h2 class="sec">Coba chat-nya langsung di sini</h2>
+    <p class="sec-sub">Ini bukan gambar. Kotak di bawah beneran bisa kamu pakai buat ngetik — klik sarannya atau tulis pesan sendiri, terus tekan Enter. Balasannya masih contoh yang dibuat halaman ini, tapi alurnya sama kayak di aplikasi aslinya.</p>
     <div class="preview-grid">
       <div>
         <div class="preview-tools">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-theme">Mode terang/gelap</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset">Reset pratinjau</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-theme">Tema: terang / gelap</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset">Balik ke chat kosong</button>
         </div>
         <div class="phone light" id="phone">
           <div class="m-status">
-            <span>9:01</span>
+            <span id="mock-time">9:01</span>
             <span style="display:flex;gap:6px;align-items:center">
               <svg width="22" height="11" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="#9AA3C7"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.6" fill="#FFB224"/><path d="M22.5 4v4" stroke="#9AA3C7" stroke-width="1.6" stroke-linecap="round"/></svg>
             </span>
@@ -213,6 +243,8 @@
             <span style="color:var(--faint)">2</span>
           </div>
           <div class="m-stage">
+            <div class="m-messages" id="mock-messages" aria-live="polite"></div>
+            <div class="m-home" id="mock-home">
             <div class="m-brandrow">
               <div class="m-logo">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0B0D17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>
@@ -221,41 +253,45 @@
             </div>
             <div class="m-sub">Pick a suggestion to get started, or just type below.</div>
             <div class="m-chips" id="mock-chips"></div>
-            <div class="m-composer">
-              <div class="m-ph" id="mock-text">Ask anything, / for commands, @ for context…</div>
-              <div class="m-row"><span>Build ▾</span><span>Big Pickle <em>Free</em> ▾</span><span>Default ▾</span></div>
             </div>
-            <div class="m-pill">
+            <div class="m-composer">
+              <textarea class="m-input" id="mock-input" rows="1" placeholder="Ask anything, / for commands, @ for context…" aria-label="Contoh composer — ketik lalu Enter untuk mengirim"></textarea>
+              <div class="m-row"><span>Build ▾</span><span>Big Pickle <em>Free</em> ▾</span><span>Default ▾</span></div>
+              <div class="m-pill">
               <button type="button" id="mock-attach" aria-label="Attach files">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
               </button>
               <button type="button" id="mock-mic" aria-label="Voice input">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
               </button>
+                <button type="button" id="mock-send" aria-label="Send" style="display:none">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+              </div>
             </div>
             <div class="m-toast" id="mock-toast"></div>
           </div>
-          <div class="m-banner"><span>Connect to 75+ providers to use other models, incl…</span><span>×</span></div>
+          <div class="m-homebar"><i></i></div>
         </div>
       </div>
       <div>
         <ul class="preview-notes">
-          <li><strong>Sapaan + 5 saran</strong> hanya muncul di chat kosong. Begitu ada pesan atau kamu mengetik, panel ini hilang dan kembali lagi di chat baru berikutnya.</li>
-          <li><strong>Chips tidak mengirim otomatis</strong> — prompt pembuka terisi di composer, kamu bisa edit dulu lalu ketuk Send.</li>
-          <li><strong>Pill attach/mic</strong> melayang di kanan atas composer: paperclip untuk melampirkan file asli yang bisa dibaca AI, mic untuk bicara.</li>
-          <li><strong>Tema gelap/terang</strong> mengikuti tema Rune; tombol di atas contoh ini untuk membandingkan keduanya.</li>
-          <li><strong>Background polos</strong> — watermark "opencode" dan banner provider sudah dihapus dari sumber Rune-nya, jadi layar kosong tampil bersih dan seragam.</li>
+          <li><strong>Chat kosongnya kayak gini.</strong> Sapaan dan lima saran itu nempel di bawah, tepat di atas kolom ketik. Begitu kamu ngetik atau ngirim pesan, mereka hilang — nanti muncul lagi kalau bikin chat baru.</li>
+          <li><strong>Klik saran nggak langsung ngirim.</strong> Teksnya masuk ke kolom ketik dulu, sama kayak di aplikasi. Mau diedit dulu juga boleh, baru kirim.</li>
+          <li><strong>Balasan di sini masih contoh.</strong> Halaman ini ngejawab dari kata kunci — coba tulis "halo", "bug", atau "download". Di aplikasi, yang bales AI beneran yang bisa baca dan ngubah file proyekmu.</li>
+          <li><strong>Paperclip &amp; mic di aplikasi beneran kepake.</strong> Paperclip buat lampirin file (foto, dokumen, zip) biar kebaca AI; mic buat ngomong langsung. Di contoh ini dua tombol itu pajangan — diklik cuma muncul penjelasan.</li>
+          <li><strong>Background putih itu bawaan sekarang.</strong> Tombol di atas contoh buat bandingin sama tema gelap — di aplikasi gantinya lewat Pengaturan → Appearance.</li>
         </ul>
-        <p class="preview-notes">Mau mencoba yang asli? Aplikasi Android-nya ada di tombol download di atas — setiap update baru tetap dirilis di halaman yang sama, dan aplikasinya mengingatkanmu.</p>
+        <p class="preview-notes">Kalau udah nggak sabar nyoba yang asli, tombol unduh di atas tinggal pencet. APK-nya sekitar 635 MB, jadi siapin Wi-Fi atau kuota. Sekali terpasang, tiap ada versi baru aplikasinya ngingetin sendiri — kamu tinggal pencet update-nya.</p>
       </div>
     </div>
   </section>
 
   <section id="riwayat">
     <h2 class="sec">Riwayat rilis</h2>
-    <p class="sec-sub">Versi-versi sebelumnya tetap bisa diunduh di GitHub.</p>
+    <p class="sec-sub">Versi lama tetap bisa diunduh di GitHub, buat yang butuh versi tertentu.</p>
     <div class="card" style="padding:8px 18px">
-      <div id="release-list"><span class="loading">Memuat daftar rilis…</span></div>
+      <div id="release-list"><span class="loading">Ngambil daftar rilis…</span></div>
     </div>
   </section>
 </div>
@@ -263,15 +299,19 @@
 <footer>
   <div class="wrap">
     <div class="foot-cta">
-      <p><strong style="color:var(--text)">Sudah punya CPNK di HP?</strong><br>
-      Setiap ada versi baru, aplikasi akan menampilkan dialog update resmi — tinggal pencet tombol update-nya. Ada juga tombol <strong style="color:var(--text)">Join our Discord</strong> di dialog tersebut.</p>
+      <p><strong style="color:var(--text)">Udah punya CPNK di HP?</strong><br>Kalau ada versi baru, aplikasi bakal nongolin dialog update resmi — pencet aja tombol update-nya, beres. Di dialog itu ada juga tombol Discord kalau mau gabung komunitasnya.</p>
       <a class="btn btn-disc" href="https://discord.gg/cgpU7MvsSg" target="_blank" rel="noopener">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 13.78 13.78 0 0 0-.64-1.28c-1.71.29-3.37.8-4.93 1.51A20.3 20.3 0 0 0 .1 18.06a19.9 19.9 0 0 0 6.07 3.03c.49-.66.93-1.37 1.3-2.1a12.9 12.9 0 0 1-2.05-.98c.17-.12.34-.25.5-.38a14.2 14.2 0 0 0 12.16 0c.16.13.33.26.5.38-.65.38-1.34.71-2.05.98.37.73.81 1.44 1.3 2.1a19.84 19.84 0 0 0 6.07-3.03 20.26 20.26 0 0 0-3.58-13.69ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.09 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.09 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg>
-        Join our Discord</a>
+        Gabung Discord</a>
     </div>
-    <div class="foot-small">CPNK for Android · <a href="https://github.com/kensimart2/opencode-android-apk" target="_blank" rel="noopener">github.com/kensimart2/opencode-android-apk</a> · Website ini otomatis mengikuti rilis terbaru.</div>
+    <div class="foot-small">CPNK buat Android · sumbernya di <a href="https://github.com/kensimart2/opencode-android-apk" target="_blank" rel="noopener">GitHub</a> · halaman ini ngikutin rilis terbaru secara otomatis.</div>
   </div>
 </footer>
+
+<div id="sticky-dl">
+  <span id="sticky-dl-text">CPNK terbaru, unduh di sini</span>
+  <a class="btn btn-amber btn-sm" href="https://github.com/kensimart2/opencode-android-apk/releases/latest" target="_blank" rel="noopener">Unduh APK</a>
+</div>
 
 <script>
 (function () {
@@ -336,7 +376,7 @@
     var versionEl = document.getElementById('rel-version');
     if (versionEl) versionEl.innerHTML = '<span class="tag">' + esc(rel.tag_name) + '</span>';
     var dateEl = document.getElementById('rel-date');
-    if (dateEl) dateEl.textContent = 'Terbit ' + fmtDate(rel.published_at) + (apk ? ' · ' + fmtMB(apk.size) : '');
+    if (dateEl) dateEl.textContent = 'Keluar ' + fmtDate(rel.published_at) + (apk ? ' · ' + fmtMB(apk.size) : '');
     var fileEl = document.getElementById('rel-file');
     if (fileEl) fileEl.textContent = apk ? apk.name : '';
     ['hero-apk', 'btn-apk'].forEach(function (id) {
@@ -354,17 +394,19 @@
     if (shaWrap && shaLink && sha) { shaLink.href = sha.browser_download_url; setHidden(shaWrap, false); }
     var heroMeta = document.getElementById('hero-meta');
     if (heroMeta) {
-      heroMeta.textContent = 'Versi terbaru: ' + rel.tag_name + ' · terbit ' + fmtDate(rel.published_at) +
-        (apk ? ' · ' + fmtMB(apk.size) : '') + ' · unduh sekali, sisanya halaman ini yang mengikuti.';
+      heroMeta.textContent = 'Paling baru sekarang ' + rel.tag_name + ' · keluar ' + fmtDate(rel.published_at) +
+        (apk ? ' · ' + fmtMB(apk.size) : '') + ' · gratis, nggak perlu root.';
     }
+    var stickyText = document.getElementById('sticky-dl-text');
+    if (stickyText) stickyText.textContent = rel.tag_name + ' udah keluar — unduh sekarang';
     var notes = document.getElementById('release-notes');
-    if (notes) notes.innerHTML = mdToHtml(rel.body) || '<p class="loading">Tidak ada catatan rilis.</p>';
+    if (notes) notes.innerHTML = mdToHtml(rel.body) || '<p class="loading">Rilis ini nggak ada catatan tulisannya. Intip langsung di GitHub ya.</p>';
   }
 
   function renderList(rels) {
     var box = document.getElementById('release-list');
     if (!box) return;
-    if (!rels || !rels.length) { box.innerHTML = '<span class="loading">Belum ada rilis.</span>'; return; }
+    if (!rels || !rels.length) { box.innerHTML = '<span class="loading">Belum ada rilis sama sekali.</span>'; return; }
     var html = '';
     rels.slice(0, 8).forEach(function (rel) {
       var apk = null;
@@ -383,30 +425,30 @@
     var status = document.getElementById('rel-status');
     if (status) status.textContent = msg;
     var notes = document.getElementById('release-notes');
-    if (notes) notes.innerHTML = '<p class="loading">Tidak dapat memuat catatan rilis otomatis. Lihat langsung di <a href="https://github.com/' + REPO + '/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</p>';
+    if (notes) notes.innerHTML = '<p class="loading">Catatan rilisnya lagi nggak bisa dimuat otomatis. Baca langsung di <a href="https://github.com/' + REPO + '/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</p>';
     var list = document.getElementById('release-list');
-    if (list) list.innerHTML = '<span class="loading">Tidak dapat memuat daftar rilis. <a href="https://github.com/' + REPO + '/releases" target="_blank" rel="noopener">Buka di GitHub</a></span>';
+    if (list) list.innerHTML = '<span class="loading">Daftar rilisnya lagi nggak bisa dimuat. <a href="https://github.com/' + REPO + '/releases" target="_blank" rel="noopener">Buka di GitHub</a></span>';
     var heroMeta = document.getElementById('hero-meta');
-    if (heroMeta) heroMeta.textContent = 'Gunakan tombol di atas untuk membuka rilis terbaru di GitHub.';
+    if (heroMeta) heroMeta.textContent = 'Tombol di atas langsung ke rilis terbaru di GitHub.';
   }
 
   var headers = { 'Accept': 'application/vnd.github+json' };
   fetch(API + '/releases/latest', { headers: headers })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(renderLatest)
-    .catch(function () { fail('Info rilis terbaru tidak termuat (mungkin batas API GitHub). Tombol di atas tetap membuka rilis terbaru di GitHub.'); });
+    .catch(function () { fail('Lagi nggak bisa ngambil info rilis terbaru (biasanya batas API GitHub kena). Tombol unduh di atas tetap jalan kok — langsung ke rilis terbaru.'); });
   fetch(API + '/releases?per_page=8', { headers: headers })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(renderList)
     .catch(function () { /* list fallback handled by fail() of latest; keep quiet */ });
 
-  /* --- interactive preview mock --- */
+  /* --- interactive preview mock: mini direct chat mirroring the APK --- */
   var CHIPS = [
     { label: 'Build me an app', icon: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
       prompt: 'Help me build an app. First ask me what kind of app I want, then build it step by step.' },
     { label: 'Understand this project', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       prompt: 'Look at the current project and explain what it is, how it is organized, and what already works.' },
-    { label: 'Fix a bug', icon: '<path d="M8 2l1.5 3M16 2l-1.5 3M12 8a5 5 0 0 1 5 5v1H7v-1a5 5 0 0 1 5-5z"/><path d="M7 12H3M7 17l-3 2M21 12h-4M17 17l3 2M12 8v6"/>',
+    { label: 'Fix a bug', icon: '<path d="M8 2l1.5 3M16 2l-1.5 3M12 8a5 5 0 0 1 5 5v1H7v-1a5 5 0 0 1-5-5z"/><path d="M7 12H3M7 17l-3 2M21 12h-4M17 17l3 2M12 8v6"/>',
       prompt: 'I hit a bug. Ask me what happens, then track it down and fix it.' },
     { label: 'Write some code', icon: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
       prompt: 'Help me write code for ' },
@@ -414,11 +456,15 @@
       prompt: 'Give me a few project ideas I can build on this phone, with a short pitch for each.' }
   ];
   var ARROW = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  var PLACEHOLDER = 'Ask anything, / for commands, @ for context…';
+  var AVATAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0B0D17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>';
   var chipsBox = document.getElementById('mock-chips');
-  var mockText = document.getElementById('mock-text');
+  var messagesBox = document.getElementById('mock-messages');
+  var homeBox = document.getElementById('mock-home');
+  var input = document.getElementById('mock-input');
+  var sendBtn = document.getElementById('mock-send');
   var toast = document.getElementById('mock-toast');
   var toastTimer = null;
+  var typingTimer = null;
   function showToast(msg) {
     if (!toast) return;
     toast.textContent = msg;
@@ -426,10 +472,99 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.style.display = 'none'; }, 3200);
   }
+  function hasMessages() { return !!(messagesBox && messagesBox.children.length > 0); }
+  function syncHome() {
+    if (!homeBox) return;
+    var show = !hasMessages() && !(input && input.value.trim());
+    homeBox.classList.toggle('hide', !show);
+  }
+  function syncSend() {
+    if (!sendBtn) return;
+    sendBtn.style.display = (input && input.value.trim()) ? 'flex' : 'none';
+  }
+  function autoGrow() {
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 76) + 'px';
+  }
+  function scrollDown() { if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight; }
+  function appendUser(text) {
+    var row = document.createElement('div'); row.className = 'm-msg user';
+    var b = document.createElement('div'); b.className = 'm-bubble'; b.textContent = text;
+    row.appendChild(b); messagesBox.appendChild(row);
+  }
+  function appendAi(text, linkLabel, linkHref) {
+    var row = document.createElement('div'); row.className = 'm-msg ai';
+    var av = document.createElement('div'); av.className = 'm-av'; av.innerHTML = AVATAR;
+    var b = document.createElement('div'); b.className = 'm-bubble';
+    text.split('\n\n').forEach(function (par, i) {
+      var p = document.createElement('p');
+      p.style.margin = i ? '9px 0 0' : '0';
+      p.textContent = par;
+      b.appendChild(p);
+    });
+    if (linkLabel && linkHref) {
+      var a = document.createElement('a');
+      a.href = linkHref; a.className = 'm-link'; a.textContent = linkLabel;
+      if (linkHref.charAt(0) === '#') { a.style.display = 'inline-block'; a.style.marginTop = '9px'; }
+      else { a.target = '_blank'; a.rel = 'noopener'; }
+      b.appendChild(a);
+    }
+    row.appendChild(av); row.appendChild(b); messagesBox.appendChild(row);
+  }
+  function replyFor(raw) {
+    var t = ' ' + raw.toLowerCase() + ' ';
+    if (/\b(halo|hai|hello|hey|hei|selamat pagi|selamat siang|selamat malam)\b/.test(t)) {
+      return { text: 'Halo! Saya CPNK — asisten coding yang berjalan di HP kamu lewat aplikasi Android. Di demo ini saya hanya contoh statis, tapi di aplikasi saya terhubung ke server OpenCode sungguhan.\n\nMau mulai dari apa? Ketuk salah satu saran saat chat kosong, atau ketik pertanyaanmu sendiri di sini.' };
+    }
+    if (t.indexOf('build an app') > -1 || t.indexOf('build me an app') > -1 || (t.indexOf('app') > -1 && (t.indexOf('build') > -1 || t.indexOf('buat') > -1 || t.indexOf('bikin') > -1))) {
+      return { text: 'Siap! Pertama saya perlu tahu: aplikasi seperti apa yang kamu mau?\n\nCeritakan idenya secara singkat — untuk apa, dipakai siapa, dan fitur utamanya apa. Setelah itu saya menyusunnya langkah demi langkah: rancangan, lalu kode, lalu uji. Di aplikasi asli, di sinilah saya mulai menulis file proyekmu.' };
+    }
+    if (t.indexOf('understand') > -1 || t.indexOf('proyek') > -1 || (t.indexOf('project') > -1 && t.indexOf('explain') > -1)) {
+      return { text: 'Proyek ini adalah CPNK: aplikasi Android yang menjalankan server OpenCode dan antarmuka Rune langsung di HP, lengkap dengan tema navy–amber khas CPNK.\n\nStrukturnya: MainActivity (WebView) menuju OpenCodeService (server lokal), lalu Rune WASM sebagai UI chat. Di aplikasi sungguhan saya bisa membaca file proyekmu dan menjelaskannya satu per satu.' };
+    }
+    if (t.indexOf('bug') > -1) {
+      return { text: 'Oke, kita berburu bug. Ceritakan tiga hal ini:\n\n1) Apa yang kamu lakukan?\n2) Apa yang terjadi — tampilkan pesan error kalau ada.\n3) Apa yang kamu harapkan?\n\nDari situ saya telusuri penyebabnya, perbaiki, dan verifikasi. Persis seperti alur di aplikasi.' };
+    }
+    if (t.indexOf('code') > -1 || t.indexOf('kode') > -1 || t.indexOf('ngoding') > -1) {
+      return { text: 'Boleh. Kode apa yang mau kamu tulis?\n\nSebutkan bahasanya, tugasnya, dan hasil yang diharapkan. Saya akan menulisnya, menjalankan, dan memperbaikinya langsung di proyekmu — di aplikasi, bukan di demo ini.' };
+    }
+    if (t.indexOf('brainstorm') > -1 || t.indexOf('ideas') > -1 || t.indexOf('ide ') > -1) {
+      return { text: 'Tiga ide yang bisa dibangun di HP ini:\n\n• Habit Tracker — catat kebiasaan harian, streak, dan pengingat lembut.\n• Resep Hemat — inventaris isi kulkas menjadi usul menu plus daftar belanja.\n• Jurnal Suara — rekam suara, transkrip otomatis, lalu ringkasan harian.\n\nMau saya bedah salah satu menjadi rencana fitur? Ketik saja namanya.' };
+    }
+    if (t.indexOf('download') > -1 || t.indexOf('apk') > -1 || t.indexOf('unduh') > -1 || t.indexOf('install') > -1 || t.indexOf('update') > -1) {
+      return { text: 'APK terbaru selalu tersedia lewat tombol download di bagian atas halaman ini (GitHub Release + mirror GoFile).\n\nSetelah terpasang, aplikasi akan mengingatkanmu setiap ada versi baru — tinggal ketuk untuk memperbarui.', linkLabel: 'Ke bagian download ↓', linkHref: '#unduh' };
+    }
+    if (t.indexOf('siapa') > -1 || t.indexOf('who are you') > -1 || t.indexOf('kamu siapa') > -1) {
+      return { text: 'Saya CPNK, asisten coding di aplikasi Android CPNK. Demo di website ini meniru tampilan chat-nya dengan balasan contoh — yang asli menjawab memakai model AI lewat server di HP kamu.' };
+    }
+    return { text: 'Oke. Di halaman ini saya masih jawab pakai balasan contoh berdasarkan kata kunci — coba tulis "halo", "bug", atau "download".\n\nDi aplikasi CPNK yang asli, pesan kayak gini dibalas AI beneran yang bisa baca dan ubah file proyekmu. Buat ngulang dari chat kosong, pencet tombol "Balik ke chat kosong" di atas contohnya.' };
+  }
+  function send(text) {
+    var msg = (typeof text === 'string' ? text : (input ? input.value : '')).trim();
+    if (!msg || !messagesBox) return;
+    if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+    messagesBox.classList.add('on');
+    appendUser(msg);
+    if (input) { input.value = ''; autoGrow(); }
+    syncSend(); syncHome(); scrollDown();
+    var tRow = document.createElement('div'); tRow.className = 'm-msg ai';
+    tRow.innerHTML = '<div class="m-av">' + AVATAR + '</div><div class="m-typing"><i></i><i></i><i></i></div>';
+    messagesBox.appendChild(tRow); scrollDown();
+    var r = replyFor(msg);
+    typingTimer = setTimeout(function () {
+      typingTimer = null;
+      if (tRow.parentNode) tRow.parentNode.removeChild(tRow);
+      appendAi(r.text, r.linkLabel, r.linkHref);
+      scrollDown();
+    }, 750 + Math.random() * 500);
+  }
   function resetMock() {
-    if (!mockText) return;
-    mockText.textContent = PLACEHOLDER;
-    mockText.classList.remove('has-text');
+    if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+    if (messagesBox) { messagesBox.innerHTML = ''; messagesBox.classList.remove('on'); }
+    if (input) { input.value = ''; autoGrow(); }
+    syncSend(); syncHome();
+    if (input) input.focus();
   }
   if (chipsBox) {
     CHIPS.forEach(function (chip) {
@@ -440,22 +575,28 @@
         chip.icon + '</svg></span><span class="lbl"></span><span class="arr">' + ARROW + '</span>';
       btn.querySelector('.lbl').textContent = chip.label;
       btn.addEventListener('click', function () {
-        if (mockText) {
-          mockText.textContent = chip.prompt;
-          mockText.classList.add('has-text');
+        if (input) {
+          input.value = chip.prompt;
+          autoGrow(); syncSend(); syncHome(); input.focus();
         }
-        showToast('Prompt terisi di composer — persis seperti di aplikasi. Di aplikasi kamu bisa mengeditnya lalu ketuk Send.');
       });
       chipsBox.appendChild(btn);
     });
   }
+  if (input) {
+    input.addEventListener('input', function () { autoGrow(); syncSend(); syncHome(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+  }
+  if (sendBtn) sendBtn.addEventListener('click', function () { send(); if (input) input.focus(); });
   var attachBtn = document.getElementById('mock-attach');
   if (attachBtn) attachBtn.addEventListener('click', function () {
-    showToast('Di aplikasi: tombol ini membuka pemilih file dan melampirkan file asli yang bisa dibaca AI.');
+    showToast('Di aplikasi aslinya, tombol ini buat lampirin file biar kebaca AI. Di sini cuma pajangan.');
   });
   var micBtn = document.getElementById('mock-mic');
   if (micBtn) micBtn.addEventListener('click', function () {
-    showToast('Di aplikasi: tombol ini untuk input suara, menggantikan mengetik.');
+    showToast('Di aplikasi, tombol ini buat input suara — kamu ngomong, teksnya yang masuk. Di sini cuma pajangan.');
   });
   var themeBtn = document.getElementById('btn-theme');
   if (themeBtn) themeBtn.addEventListener('click', function () {
@@ -464,6 +605,44 @@
   });
   var resetBtn = document.getElementById('btn-reset');
   if (resetBtn) resetBtn.addEventListener('click', resetMock);
+  var clockEl = document.getElementById('mock-time');
+  function tickClock() {
+    if (!clockEl) return;
+    var d = new Date();
+    var m = d.getMinutes();
+    clockEl.textContent = d.getHours() + ':' + (m < 10 ? '0' : '') + m;
+  }
+  tickClock();
+  setInterval(tickClock, 20000);
+  syncHome();
+  /* --- sticky download bar (muncul setelah hero, sembunyi di bagian unduh) + reveal per bagian --- */
+  var stickyDl = document.getElementById('sticky-dl');
+  if (stickyDl && 'IntersectionObserver' in window) {
+    var heroSeen = true;
+    var unduhSeen = false;
+    var syncSticky = function () { stickyDl.classList.toggle('on', !heroSeen && !unduhSeen); };
+    var barIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.target.id === 'unduh') unduhSeen = en.isIntersecting;
+        else heroSeen = en.isIntersecting;
+        syncSticky();
+      });
+    }, { threshold: 0.1 });
+    var heroEl = document.querySelector('.hero');
+    var unduhEl = document.getElementById('unduh');
+    if (heroEl) barIo.observe(heroEl);
+    if (unduhEl) barIo.observe(unduhEl);
+  }
+  if ('IntersectionObserver' in window) {
+    var rvEls = document.querySelectorAll('#unduh, #pratinjau, #riwayat');
+    rvEls.forEach(function (el) { el.classList.add('rv'); });
+    var rvIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('on'); rvIo.unobserve(en.target); }
+      });
+    }, { threshold: 0.05 });
+    rvEls.forEach(function (el) { rvIo.observe(el); });
+  }
 })();
 </script>
 </body>
