@@ -1058,6 +1058,13 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setStatusBarColor(0xFF080808);
         getWindow().setNavigationBarColor(0xFF080808);
+        // Dark icons on the white system bars (both bars are #FFFFFF in the
+        // theme). Status uses the XML attr (API 23+); navigation needs
+        // API 26+ so it is set here behind a version guard.
+        if (Build.VERSION.SDK_INT >= 26) {
+            View decor = getWindow().getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
 
         if (!isArm64Supported()) {
             showUnsupportedAbiScreen();
