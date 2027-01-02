@@ -83,14 +83,14 @@
   .m-header .sess{display:flex;gap:8px;align-items:center;color:var(--text)}
   .m-stage{position:relative;flex:1;display:flex;flex-direction:column;padding:10px 16px 0;overflow:hidden;
 }
-  .m-brandrow{display:flex;align-items:center;gap:12px}
+  .m-brandrow{display:flex;align-items:center;gap:12px;margin-top:auto}
   .m-logo{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
           background:linear-gradient(135deg,var(--amber),var(--amber2))}
   .m-greet{font-size:23px;line-height:1.28;font-weight:700}
   .m-greet .brandword{color:var(--amber)}
   .phone.light .m-greet .brandword{color:#B97A0A}
   .m-sub{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
-  .m-chips{display:flex;flex-direction:column;gap:8px;margin-top:auto;position:relative;z-index:2}
+  .m-chips{display:flex;flex-direction:column;gap:8px;margin-top:14px;position:relative;z-index:2}
   .m-chip{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px 8px 9px;border-radius:16px;background:var(--card);
          border:1px solid var(--line);color:var(--text);font-size:14.5px;font-weight:600;font-family:inherit;text-align:left;cursor:pointer}
   .m-chip:active{transform:scale(.98)}
@@ -199,7 +199,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="btn-theme">Mode terang/gelap</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-reset">Reset pratinjau</button>
         </div>
-        <div class="phone" id="phone">
+        <div class="phone light" id="phone">
           <div class="m-status">
             <span>9:01</span>
             <span style="display:flex;gap:6px;align-items:center">

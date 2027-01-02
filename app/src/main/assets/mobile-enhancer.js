@@ -182,14 +182,14 @@
       '#oc-rune-voice-bar.oc-light{background:rgba(255,255,255,0.92);border:1px solid rgba(0,0,0,0.14);color:#1b1b1b;box-shadow:0 4px 16px rgba(0,0,0,0.25);}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic,#oc-rune-voice-bar.oc-light #oc-rune-attach{color:#1b1b1b;}' +
       '#oc-rune-voice-bar.oc-light #oc-rune-mic:active,#oc-rune-voice-bar.oc-light #oc-rune-attach:active{background:rgba(0,0,0,0.10);}' +
-            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;}' +
+            '#oc-cpnk-home{position:fixed;left:0;right:0;top:72px;bottom:0;z-index:9998;display:none;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;padding:14px 16px 0;overflow:hidden;flex-direction:column;justify-content:flex-end;}' +
       '.oc-home-top{flex:0 0 auto;}' +
       '.oc-home-brandrow{display:flex;align-items:center;gap:12px;}' +
       '.oc-home-logo{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB224,#D98E04);box-shadow:0 4px 14px rgba(217,142,4,.35);}' +
       '.oc-home-greet{font-size:24px;line-height:1.28;font-weight:700;color:#F2F4FF;letter-spacing:.1px;text-shadow:0 1px 8px rgba(0,0,0,.35);}' +
       '.oc-home-greet .brand{color:#FFB224;}' +
       '.oc-home-sub{margin:10px 2px 0;font-size:13.5px;line-height:1.4;color:#9AA3C7;}' +
-      '.oc-home-chips{display:flex;flex-direction:column;gap:8px;margin-top:auto;overflow:hidden;}' +
+      '.oc-home-chips{display:flex;flex-direction:column;gap:8px;margin-top:14px;overflow:hidden;}' +
       '.oc-chip{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px 9px 10px;border-radius:16px;background:#171B2E;border:1px solid rgba(255,178,36,.28);color:#F2F4FF;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:left;}' +
       '.oc-chip:active{transform:scale(.98);background:#1F2438;}' +
       '.oc-chip .ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(255,178,36,.14);color:#FFB224;}' +
@@ -389,11 +389,12 @@
   // cap, a placeholder-aware composer-text check, and Rune's empty-state
   // "opencode" wordmark as a positive empty-chat signal. All scans are
   // cached for 400 ms to stay anti-lag friendly.
-  // Layout (v5.6.0 revamp, background flattened in v5.6.3): full-height
-  // transparent panel below the header — greeting pinned at the top, chip
-  // stack anchored just above the composer. No backdrop tint: the chat
-  // background is Rune's own, uniform like the reference apps (the wordmark
-  // the gradient used to mask was removed from Rune source in v5.6.2).
+  // Layout (v5.7.0): full-height transparent panel below the header with
+  // the whole stack (greeting + chips) anchored at the bottom, just above
+  // the composer — the greeting used to float pinned at the top, which read
+  // as a rendering bug next to the mid-screen composer. No backdrop tint:
+  // Rune's own background shows through (white by default — the System
+  // scheme resolves to Light in the CPNK build, see the light-default patch).
   var HOME_CHIPS = [
     { label: 'Build me an app',
       icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>',

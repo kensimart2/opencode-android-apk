@@ -1,0 +1,15 @@
+diff --git a/features/settings/src/types.rs b/features/settings/src/types.rs
+index fa82c2a..9084c78 100644
+--- a/features/settings/src/types.rs
++++ b/features/settings/src/types.rs
+@@ -35,7 +35,9 @@ impl Scheme {
+     /// `Tx::set_color_scheme`).
+     pub const fn color_scheme(self) -> rune::ColorScheme {
+         match self {
+-            Self::System => rune::ColorScheme::System,
++            // CPNK build: System resolves to Light (white chat background by
++            // default); an explicit Dark/Light choice in Settings still wins.
++            Self::System => rune::ColorScheme::Light,
+             Self::Light => rune::ColorScheme::Light,
+             Self::Dark => rune::ColorScheme::Dark,
+         }

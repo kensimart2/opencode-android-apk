@@ -133,6 +133,7 @@ function expectedPos() {
   assert.strictEqual(chips[0].querySelector('.oc-chip-label').textContent, 'Build me an app', 'chip label rendered');
   assert.ok(home.querySelector('.oc-home-top'), 'greeting zone exists');
   assert.ok(home.querySelector('.oc-home-logo'), 'brand logo exists');
+  assert.ok((home.style.paddingBottom || '').endsWith('px'), 'panel anchored above composer (bottom stack)');
   chips[0].click();
   assert.ok(ta.value.includes('Help me build an app'), 'chip inserts starter prompt');
   await sleep(600);

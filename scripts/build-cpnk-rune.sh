@@ -16,6 +16,7 @@ UPSTREAM_SHA="${RUNE_UPSTREAM_SHA:-2f3114d433a17e55a5221431f8d2b3cc1d746713}"
 UPSTREAM_REPO="${RUNE_UPSTREAM_REPO:-https://github.com/anomalyco/opencode-rune.git}"
 PATCH_FILE="${RUNE_THEME_PATCH:-patches/rune-cpnk-theme.patch}"
 EXTRA_PATCH_FILE="${RUNE_EXTRA_PATCH:-patches/rune-cpnk-empty-state.patch}"
+LIGHT_PATCH_FILE="${RUNE_LIGHT_PATCH:-patches/rune-cpnk-light-default.patch}"
 WORK="${RUNE_WORK_DIR:-rune-upstream}"
 OUT_TAR="${RUNE_OUT_TAR:-rune-web-cpnk.tar.gz}"
 ROOT="$(pwd)"
@@ -40,6 +41,10 @@ git -C "$ABS_WORK" apply "$ROOT/$PATCH_FILE"
 if [ -f "$ROOT/$EXTRA_PATCH_FILE" ]; then
   git -C "$ABS_WORK" apply "$ROOT/$EXTRA_PATCH_FILE"
   echo "applied extra CPNK patch: $EXTRA_PATCH_FILE"
+fi
+if [ -f "$ROOT/$LIGHT_PATCH_FILE" ]; then
+  git -C "$ABS_WORK" apply "$ROOT/$LIGHT_PATCH_FILE"
+  echo "applied extra CPNK patch: $LIGHT_PATCH_FILE"
 fi
 echo "upstream $UPSTREAM_SHA + CPNK theme patch ready in $ABS_WORK"
 
