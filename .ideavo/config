@@ -1,0 +1,81 @@
+{
+  "systemSetup": [
+    {
+      "name": "Install JDK 17",
+      "command": "curl -fsSL \"https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse\" -o /tmp/jdk17.tar.gz && mkdir -p /usr/local/lib/jdk17 && tar -xzf /tmp/jdk17.tar.gz -C /usr/local/lib/jdk17 --strip-components=1 && ln -sf /usr/local/lib/jdk17/bin/java /usr/local/bin/java && ln -sf /usr/local/lib/jdk17/bin/javac /usr/local/bin/javac"
+    },
+    {
+      "name": "Install Android SDK",
+      "command": "export JAVA_HOME=/usr/local/lib/jdk17 && export PATH=\"$JAVA_HOME/bin:$PATH\" && mkdir -p /usr/local/lib/android-sdk/cmdline-tools && curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip && rm -rf /tmp/android-cmdline && mkdir -p /tmp/android-cmdline && unzip -q -o /tmp/cmdline-tools.zip -d /tmp/android-cmdline && rm -rf /usr/local/lib/android-sdk/cmdline-tools/latest && mv /tmp/android-cmdline/cmdline-tools /usr/local/lib/android-sdk/cmdline-tools/latest && (yes | /usr/local/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android-sdk --licenses >/dev/null 2>&1 || true) && /usr/local/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android-sdk \"platforms;android-35\" \"build-tools;35.0.0\" \"platform-tools\""
+    }
+  ],
+  "templateName": "custom",
+  "projectDependencies": [
+    {
+      "name": "Make Gradle Wrapper Executable",
+      "command": "chmod +x gradlew"
+    },
+    {
+      "name": "Configure SDK Path",
+      "command": "printf 'sdk.dir=/usr/local/lib/android-sdk\\n' > local.properties"
+    },
+    {
+      "name": "Install Test Dependencies",
+      "command": "npm install --no-save --ignore-scripts --no-package-lock jsdom@24"
+    }
+  ],
+  "codeChecks": [
+    {
+      "name": "Compile and Lint",
+      "command": "JAVA_HOME=/usr/local/lib/jdk17 ANDROID_HOME=/usr/local/lib/android-sdk ./gradlew :app:compileReleaseJavaWithJavac :app:lintRelease --no-daemon"
+    },
+    {
+      "name": "Run JVM Tests",
+      "command": "JAVA_HOME=/usr/local/lib/jdk17 ANDROID_HOME=/usr/local/lib/android-sdk ./gradlew :app:testReleaseUnitTest --no-daemon"
+    },
+    {
+      "name": "Run JS Tests",
+      "command": "node tests/mobile-enhancer.test.js"
+    }
+  ],
+  "buildSteps": [
+    {
+      "name": "Build Release APK",
+      "command": "JAVA_HOME=/usr/local/lib/jdk17 ANDROID_HOME=/usr/local/lib/android-sdk ./gradlew :app:assembleRelease --no-daemon"
+    }
+  ],
+  "runStep": [
+    {
+      "name": "Serve Website Preview",
+      "command": "python3 -m http.server 4000 --bind 0.0.0.0 --directory site",
+      "port": 4000
+    }
+  ],
+  "deploySteps": [
+    {
+      "name": "Package Signed APK",
+      "command": "JAVA_HOME=/usr/local/lib/jdk17 ANDROID_HOME=/usr/local/lib/android-sdk ./scripts/build.sh --fetch"
+    }
+  ],
+  "cleanupFiles": [
+    ".gradle/",
+    "build/",
+    "app/build/",
+    "app/.cxx/",
+    "local.properties",
+    "node_modules/",
+    "gradle-build.log",
+    "gradle-test.log",
+    "cpnk-rune/",
+    "rune-upstream/",
+    "cpnk-rune-out/",
+    "rune-web-cpnk.tar.gz"
+  ],
+  "packageManager": "npm",
+  "envPaths": [
+    {
+      "name": "default",
+      "path": ".env"
+    }
+  ]
+}
