@@ -1,0 +1,44 @@
+diff --git a/apps/desktop/src/shell/view/home.rs b/apps/desktop/src/shell/view/home.rs
+index c6ab366..035e90b 100644
+--- a/apps/desktop/src/shell/view/home.rs
++++ b/apps/desktop/src/shell/view/home.rs
+@@ -35,12 +35,15 @@ enum Tier {
+ 
+ impl Tier {
+     fn of(window_w: f32) -> Tier {
++        // CPNK build: desktop home at phone widths too. Below `lg` the
++        // Medium layout takes over everywhere (project picker inside the
++        // search field, full-width sessions list, Settings/Help foot)
++        // instead of the narrow projects-dropdown layout; the two-column
++        // Wide grid stays for `lg` and up.
+         if window_w >= LG {
+             Tier::Wide
+-        } else if window_w >= MD {
+-            Tier::Medium
+         } else {
+-            Tier::Narrow
++            Tier::Medium
+         }
+     }
+ 
+diff --git a/features/narrow/src/machine.rs b/features/narrow/src/machine.rs
+index 59e0576..d03a6dc 100644
+--- a/features/narrow/src/machine.rs
++++ b/features/narrow/src/machine.rs
+@@ -56,8 +56,14 @@ pub enum ModeEffect {
+ 
+ /// Classifies a viewport (`width` × `height` view points, with `touch` indicating touch controls)
+ /// as narrow (`width < 768` or touch landscape `0 < height < 500`).
+-pub fn is_narrow_viewport(width: f32, height: f32, touch: bool) -> bool {
+-    width < BREAKPOINT || (touch && height > 0.0 && height < LANDSCAPE_HEIGHT_BREAKPOINT)
++pub fn is_narrow_viewport(_width: f32, _height: f32, _touch: bool) -> bool {
++    // CPNK build: desktop layout at every size. The phone renders the full
++    // desktop shell (tab strip, desktop home, session header, complete
++    // composer whose toolbar folds to fit) instead of the narrow drawers
++    // layout upstream switches to below the 768 px breakpoint. Width-driven
++    // folding (composer toolbar steps, header fit, home tiers) still adapts
++    // the desktop chrome to the available width.
++    false
+ }
+ 
+ impl Mode {

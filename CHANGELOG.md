@@ -2,6 +2,32 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.8.0] - 2027-01-02
+
+### Changed
+- **Full overhaul: the phone now renders the desktop UI.** Analysis of the
+  upstream source (the pinned `2f3114d4` is `anomalyco/opencode-rune` dev,
+  2026-12-13 — the repo was archived 2026-12-16 and its only later commit
+  adds a sunset modal, so the pin is effectively final) showed why earlier
+  changes looked like "no change": `features/narrow` switches any window
+  under 768 CSS px to a mobile layout (bottom tabs/more drawers, stripped
+  session chrome), and Home drops to its Narrow tier (projects dropdown).
+  New `patches/rune-cpnk-desktop.patch` removes that switch at source:
+  `is_narrow_viewport()` always returns false (Mode stays Wide — top tab
+  strip, full session header, complete composer; its toolbar folding and
+  the header fit logic already adapt desktop chrome to small widths), and
+  Home's `Tier::of()` resolves below `lg` to the desktop Medium layout
+  (project picker inside the search field, full-width sessions list,
+  Settings/Help foot) instead of the narrow dropdown. The two-column Wide
+  home grid is preserved from 1024 px up. The enhancer greeting/chips
+  stack remains anchored above the (now desktop) composer.
+
+### Added
+- `patches/rune-cpnk-desktop.patch` (upstream `2f3114d4`:
+  `features/narrow/src/machine.rs`, `apps/desktop/src/shell/view/home.rs`),
+  applied by `scripts/build-cpnk-rune.sh` after the theme, empty-state and
+  light-default patches; Rune CI cache key hashes all four patches.
+
 ## [5.7.0] - 2027-01-02
 
 ### Changed
