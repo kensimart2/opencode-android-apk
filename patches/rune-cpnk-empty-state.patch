@@ -1,0 +1,52 @@
+diff --git a/apps/desktop/src/shell/view/home/tip.rs b/apps/desktop/src/shell/view/home/tip.rs
+index 8c3d9ab..69fffe4 100644
+--- a/apps/desktop/src/shell/view/home/tip.rs
++++ b/apps/desktop/src/shell/view/home/tip.rs
+@@ -136,6 +136,11 @@ pub(crate) fn new_session(s: &App, p: &Pal) -> Option<El> {
+ 
+ /// Nothing connected, and not dismissed in the last 30 days.
+ fn visible(s: &App, dir: Option<&str>) -> bool {
+-    let dismissed = s.kernel.slots.get(&PROVIDER_TIP).read();
+-    any_connection(s, dir) == Some(false) && s.now_minute_ms() - dismissed >= DISMISSAL_MS
++    // CPNK build: provider tip banner removed at source. It used to appear
++    // in every new empty session until dismissed for 30 days.
++    if false {
++        let dismissed = s.kernel.slots.get(&PROVIDER_TIP).read();
++        return any_connection(s, dir) == Some(false) && s.now_minute_ms() - dismissed >= DISMISSAL_MS;
++    }
++    false
+ }
+diff --git a/apps/desktop/src/shell/view/splash.rs b/apps/desktop/src/shell/view/splash.rs
+index ce9374f..1a88720 100644
+--- a/apps/desktop/src/shell/view/splash.rs
++++ b/apps/desktop/src/shell/view/splash.rs
+@@ -523,7 +523,8 @@ pub(super) fn view(s: &App, p: &Pal, cx: &Cx<App>, safe: [f32; 4], reduced_motio
+     let (main, [mark_x, mark_y, mark_w, mark_h]) = wordmark_rect(s, cx, safe);
+ 
+     let stroke = p.icon_faint.alpha(p.icon_faint.a * 0.5);
+-    let mark = (mark_w > 0.0 && mark_h > 0.0).then(|| {
++    // CPNK build: first-launch splash wordmark removed at source as well.
++    let mark = (mark_w > 0.0 && mark_h > 0.0 && false).then(|| {
+         // Match `main-content`'s `.paint_contained(main)` so fractional-DPI pixel snapping aligns
+         // the splash outline with `draft.rs` / `egg::view::wordmark` to 0 px.
+         el().key("first-launch-splash-stage")
+diff --git a/apps/desktop/src/surfaces/egg.rs b/apps/desktop/src/surfaces/egg.rs
+index 9f6289a..e3c7719 100644
+--- a/apps/desktop/src/surfaces/egg.rs
++++ b/apps/desktop/src/surfaces/egg.rs
+@@ -115,11 +115,11 @@ mod web {
+             let sy = (by + (bh - pitch * 14.0) / 2.0).round();
+             let k = (pitch / 3.0) as f32;
+             let at = [(sx - bx) as f32, (sy - by) as f32];
+-            let (stem, weak) = letter_colors(p);
+-            let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
+-            let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
++            // CPNK build: the new-session "opencode" wordmark is removed at
++            // source (the enhancer overlay provides the greeting). The box
++            // geometry is preserved so composer positioning is unchanged.
+             let boxed =
+-                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(still);
++                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes();
+             row().key("wordmark-row").w_full().justify_center().child(boxed)
+         }
+ 
