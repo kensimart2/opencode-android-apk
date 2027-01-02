@@ -2,6 +2,12 @@
 
 All notable changes to this unofficial Android port (`Zar-Manah/opencode-android-apk`) are documented in this file.
 
+## [5.6.2] - 2027-01-01
+
+### Changed (removed at the Rune source level — answering "can't it be changed?")
+- **Yes it can: the "opencode" wordmark and provider-tip banner are now removed in Rune's own Rust code** via new `patches/rune-cpnk-empty-state.patch`, applied by `scripts/build-cpnk-rune.sh` (env `RUNE_EXTRA_PATCH`) right after the theme patch; the Rune CI cache key now hashes both patches. Changes: (1) `apps/desktop/src/surfaces/egg.rs` (wasm wordmark) — the 40-rect "opencode" letter logo is no longer attached to the wordmark box (box geometry preserved, so composer positioning is byte-identical); (2) `apps/desktop/src/shell/view/splash.rs` — first-launch splash wordmark disabled the same way; (3) `apps/desktop/src/shell/view/home/tip.rs` — `visible()` now always returns false, so the "Connect to 75+ providers…" banner is never rendered (Home foot and new-session foot both funnel through it). The patch was verified to apply cleanly to pristine upstream `2f3114d433a1` on top of the theme patch. The enhancer's wordmark masking and tip-dismiss retry remain as harmless fallbacks (they simply find nothing), so there is no first-frame flash left to mitigate.
+- Version bump `5.6.1` (`235`) → `5.6.2` (`236`) including matching release-workflow artifact/tag names. No Java changes; the Rune WASM build changes only by the two source patches above (full recompile in CI, cache keyed on patch contents).
+
 ## [5.6.1] - 2027-01-01
 
 ### Fixed
