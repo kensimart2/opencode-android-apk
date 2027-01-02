@@ -1410,6 +1410,18 @@ public class OpenCodeService extends Service {
         return "application/octet-stream";
     }
 
+    private static boolean etagMatch(String ifNoneMatch, String etag) {
+        if (ifNoneMatch == null) return false;
+        String inm = ifNoneMatch.trim();
+        if ("*".equals(inm)) return true;
+        for (String tok : inm.split(",")) {
+            String t = tok.trim();
+            if (t.startsWith("W/")) t = t.substring(2).trim();
+            if (t.equals(etag)) return true;
+        }
+        return false;
+    }
+
     private static void serveRuneConnection(Socket s, File webRoot, String rootCanon) {
         try (Socket sock = s) {
             sock.setSoTimeout(15000);
@@ -1420,11 +1432,14 @@ public class OpenCodeService extends Service {
                 String reqLine = readAsciiLine(in);
                 if (reqLine == null || reqLine.isEmpty()) break;
                 boolean keepAlive = true;
+                String ifNoneMatch = null;
                 String line;
                 while ((line = readAsciiLine(in)) != null && !line.isEmpty()) {
                     if (line.regionMatches(true, 0, "Connection:", 0, 11)
                         && line.toLowerCase(Locale.US).contains("close")) {
                         keepAlive = false;
+                    } else if (line.regionMatches(true, 0, "If-None-Match:", 0, 14)) {
+                        ifNoneMatch = line.substring(14).trim();
                     }
                 }
                 String[] parts = reqLine.split(" ");
@@ -1455,13 +1470,28 @@ public class OpenCodeService extends Service {
 
                 long len = target.length();
                 String mime = mimeForRune(pathPart);
-                String cache = (pathPart.equals("index.html") || pathPart.startsWith("boot") || pathPart.equals("android-boot.js"))
-                    ? "no-store"
-                    : "public, max-age=86400";
+                boolean noStore = pathPart.equals("index.html") || pathPart.startsWith("boot") || pathPart.equals("android-boot.js");
+                // Assets revalidate every load: ETag changes when an app update
+                // re-extracts the web bundle, so a cached WASM can never go stale
+                // (the old max-age=86400 could serve the previous version's bundle).
+                String cache = noStore ? "no-store" : "public, max-age=0, must-revalidate";
+                String etag = "\"" + Long.toHexString(len) + "-" + Long.toHexString(target.lastModified()) + "\"";
+                if (!noStore && ("GET".equals(method) || "HEAD".equals(method)) && etagMatch(ifNoneMatch, etag)) {
+                    String hdr304 = "HTTP/1.1 304 Not Modified\r\n"
+                        + "ETag: " + etag + "\r\n"
+                        + "Cache-Control: " + cache + "\r\n"
+                        + "Access-Control-Allow-Origin: *\r\n"
+                        + "Connection: " + (keepAlive ? "keep-alive" : "close") + "\r\n\r\n";
+                    out.write(hdr304.getBytes(StandardCharsets.US_ASCII));
+                    out.flush();
+                    if (!keepAlive) break;
+                    continue;
+                }
                 String hdr = "HTTP/1.1 200 OK\r\n"
                     + "Content-Type: " + mime + "\r\n"
                     + "Content-Length: " + len + "\r\n"
                     + "Cache-Control: " + cache + "\r\n"
+                    + "ETag: " + etag + "\r\n"
                     + "Access-Control-Allow-Origin: *\r\n"
                     + "Connection: " + (keepAlive ? "keep-alive" : "close") + "\r\n\r\n";
                 out.write(hdr.getBytes(StandardCharsets.US_ASCII));

@@ -486,6 +486,10 @@ public class MainActivity extends Activity {
                 if (web == null) return;
                 if ("true".equals(res)) {
                     deliverPendingPromptOrAction();
+                    // Bridge alive => Rune JS is up: lift the splash now instead
+                    // of waiting out the blind fixed timers (blank-canvas gap
+                    // on slow first boots). Timers remain as backstop.
+                    dismissSplashOnce();
                 } else {
                     injectMobileEnhancements();
                 }
@@ -1153,7 +1157,7 @@ public class MainActivity extends Activity {
                 return super.dispatchKeyEvent(event);
             }
         };
-        web.setBackgroundColor(Color.BLACK);
+        web.setBackgroundColor(0xFFFAFAFA); // match Rune light bg: no black flash before first paint
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -1161,8 +1165,10 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // Anti-lag (v5.1.1): Rune is a canvas app and already dark-themed, so
-        // WebView algorithmic darkening only adds repaint cost — leave it off.
+        // Media (TTS replies) must not wait for a user gesture.
+        s.setMediaPlaybackRequiresUserGesture(false);
+        // Anti-lag (v5.1.1): Rune is a canvas app, so WebView algorithmic
+        // darkening only adds repaint cost — leave it off.
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (Build.VERSION.SDK_INT >= 26) {
             // Pre-rasterize offscreen tiles for smoother scrolling/compositing.
@@ -1384,7 +1390,7 @@ public class MainActivity extends Activity {
         // Sleek splash screen with live extraction/startup progress bar
         LinearLayout splashWrap = new LinearLayout(this);
         splashWrap.setOrientation(LinearLayout.VERTICAL);
-        splashWrap.setBackgroundColor(Color.BLACK);
+        splashWrap.setBackgroundColor(0xFFFAFAFA);
         splashWrap.setGravity(Gravity.CENTER);
         int sidePad = (int) (40 * d);
         splashWrap.setPadding(sidePad, sidePad, sidePad, sidePad);
@@ -1398,7 +1404,7 @@ public class MainActivity extends Activity {
 
         TextView brand = new TextView(this);
         brand.setText(R.string.app_name);
-        brand.setTextColor(Color.WHITE);
+        brand.setTextColor(0xFF141414);
         brand.setTextSize(22);
         brand.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(-2, -2);
@@ -1409,10 +1415,10 @@ public class MainActivity extends Activity {
         progressBar.setMax(100);
         progressBar.setProgress(0);
         GradientDrawable progBg = new GradientDrawable();
-        progBg.setColor(0xFF1F1F24);
+        progBg.setColor(0xFFEAEAEA);
         progBg.setCornerRadius(4 * d);
         GradientDrawable progFillDraw = new GradientDrawable();
-        progFillDraw.setColor(0xFFFAFAFA);
+        progFillDraw.setColor(0xFFFFB224);
         progFillDraw.setCornerRadius(4 * d);
         ClipDrawable progFill = new ClipDrawable(progFillDraw, Gravity.START, ClipDrawable.HORIZONTAL);
         LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{progBg, progFill});
@@ -1426,7 +1432,7 @@ public class MainActivity extends Activity {
         progressLabel = new TextView(this);
         String curStage = OpenCodeService.bootStage;
         progressLabel.setText(curStage != null && !curStage.isEmpty() ? curStage : getString(R.string.boot_starting));
-        progressLabel.setTextColor(0xFFA1A1AA);
+        progressLabel.setTextColor(0xFF6F6F6F);
         progressLabel.setTextSize(13);
         progressLabel.setGravity(Gravity.CENTER);
         splashWrap.addView(progressLabel, new LinearLayout.LayoutParams(-2, -2));
@@ -1468,7 +1474,15 @@ public class MainActivity extends Activity {
         if (splashDismissed) return;
         splashDismissed = true;
         OpenCodeService.uiFirstPaintReady = true;
-        if (splash != null) splash.setVisibility(View.GONE);
+        if (splash != null) {
+            final View s = splash;
+            try {
+                s.animate().alpha(0f).setDuration(180L)
+                    .withEndAction(() -> s.setVisibility(View.GONE)).start();
+            } catch (Exception ignored) {
+                s.setVisibility(View.GONE);
+            }
+        }
     }
 
     /**
@@ -1827,11 +1841,12 @@ public class MainActivity extends Activity {
             return;
         }
         web.evaluateJavascript("(function(){\n"
-            + "  var dlg = document.querySelector('[role=\"dialog\"], [role=\"menu\"], [role=\"listbox\"], [data-slot=\"dialog-content\"]');\n"
-            + "  if (dlg && dlg.getBoundingClientRect().width > 0) {\n"
+            + "  var dlgs = document.querySelectorAll('[role=\"dialog\"], [role=\"menu\"], [role=\"listbox\"], [data-slot=\"dialog-content\"]');\n"
+            + "  for (var i = 0; i < dlgs.length; i++) { var dlg = dlgs[i];\n"
+            + "  if (dlg && dlg.getBoundingClientRect().width > 0 && dlg.getBoundingClientRect().height > 0) {\n"
             + "    window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', code:'Escape', keyCode:27, which:27, bubbles:true, cancelable:true}));\n"
             + "    return 'escaped';\n"
-            + "  }\n"
+            + "  } }\n"
             + "  return 'none';\n"
             + "})()", value -> {
             String res = value != null ? value.replace("\"", "").trim() : "";
